@@ -1,11 +1,12 @@
-import { Heart, Image, MessageCircleHeart, Users } from "lucide-react";
+import { Heart, Image, MessageCircleHeart, MessagesSquare, Users } from "lucide-react";
 import { audio } from "@/lib/sound";
 
-export type TabId = "home" | "moments" | "notes" | "us";
+export type TabId = "home" | "moments" | "chat" | "notes" | "us";
 
 const TABS: { id: TabId; label: string; icon: typeof Heart }[] = [
   { id: "home", label: "Domů", icon: Heart },
   { id: "moments", label: "Momenty", icon: Image },
+  { id: "chat", label: "Chat", icon: MessagesSquare },
   { id: "notes", label: "Vzkazy", icon: MessageCircleHeart },
   { id: "us", label: "My dva", icon: Users },
 ];
@@ -38,7 +39,7 @@ export function BottomNav({
             >
               <tab.icon className={`h-5 w-5 ${isActive ? "fill-primary/25" : ""}`} />
               {tab.label}
-              {tab.id === "notes" && unread ? (
+              {tab.id === "chat" && unread ? (
                 <span className="absolute right-1/4 top-2 h-2 w-2 rounded-full bg-primary" />
               ) : null}
               {isActive && (

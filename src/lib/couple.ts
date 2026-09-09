@@ -235,6 +235,23 @@ export function useNotes(enabled: boolean) {
   });
 }
 
+export function useMessages(enabled: boolean) {
+  return useQuery({
+    queryKey: ["messages"],
+    enabled,
+    queryFn: async (): Promise<ChatMessage[]> => {
+      const { data, error } = await supabase
+        .from("messages")
+        .select("*")
+        .order("created_at", { ascending: true })
+        .limit(500);
+      if (error) throw error;
+      return (data ?? []) as unknown as ChatMessage[];
+    },
+  });
+}
+
+
 export function useKisses(enabled: boolean) {
   return useQuery({
     queryKey: ["kisses"],
