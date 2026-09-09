@@ -127,7 +127,6 @@ export async function unlockWithCode(code: string) {
 const TABLES = [
   "couple_settings",
   "moments",
-  "notes",
   "messages",
   "kisses",
   "presence",
@@ -219,21 +218,6 @@ export function useMoments(enabled: boolean) {
   });
 }
 
-export function useNotes(enabled: boolean) {
-  return useQuery({
-    queryKey: ["notes"],
-    enabled,
-    queryFn: async (): Promise<Note[]> => {
-      const { data, error } = await supabase
-        .from("notes")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(100);
-      if (error) throw error;
-      return (data ?? []) as unknown as Note[];
-    },
-  });
-}
 
 export function useMessages(enabled: boolean) {
   return useQuery({
