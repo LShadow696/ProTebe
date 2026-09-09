@@ -1,8 +1,10 @@
 import { useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Camera, Heart, ImagePlus, Loader2, Trash2, X } from "lucide-react";
+import { Camera, Heart, ImagePlus, Loader2, Trash2, Wand2, X } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
-import { compressImage } from "@/lib/image";
+import { compressImage, urlToSmallDataUrl } from "@/lib/image";
+import { photoCaption } from "@/lib/ai.functions";
 import { audio } from "@/lib/sound";
 import { pushToPartner } from "@/lib/push";
 
