@@ -1,0 +1,290 @@
+import { useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { AnimatePresence, motion } from "motion/react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Heart, Loader2, Settings, UserCheck, WifiOff } from "lucide-react";
+import { Avatar } from "@/components/protebe/Avatar";
+import { BottomNav, type TabId } from "@/components/protebe/BottomNav";
+import { Counter } from "@/components/protebe/Counter";
+import { KissSync } from "@/components/protebe/KissSync";
+import { Lock } from "@/components/protebe/Lock";
+import { Moments } from "@/components/protebe/Moments";
+import { Notes } from "@/components/protebe/Notes";
+import { Profile } from "@/components/protebe/Profile";
+import { SettingsModal } from "@/components/protebe/SettingsModal";
+import {
+  useCoupleSession,
+  useIdentity,
+  useKisses,
+  useMoments,
+  useNotes,
+  usePartners,
+  usePresence,
+  useRealtimeSync,
+  useSettings,
+  type PartnerId,
+} from "@/lib/couple";
+import { audio } from "@/lib/sound";
+
+export const Route = createFileRoute("/")({
+  ssr: false,
+  head: () => ({
+    meta: [
+      { title: "Pro Tebe — František & Michaela" },
+      {
+        name: "description",
+        content:
+          "Naše soukromá aplikace: počítadlo vztahu, společné fotky, vzkazy a pusinky v reálném čase mezi našimi telefony.",
+      },
+      { property: "og:title", content: "Pro Tebe — František & Michaela" },
+      {
+        property: "og:description",
+        content:
+          "Počítadlo vztahu, společné momenty a vzkazy, které se okamžitě objeví na druhém telefonu.",
+      },
+      { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://toget-us.lovable.app/" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "theme-color", content: "#171018" },
+    ],
+    links: [{ rel: "canonical", href: "https://toget-us.lovable.app/" }],
+
+  }),
+  component: ProTebe,
+});
+
+function ProTebe() {
+  const signedIn = useCoupleSession();
+
+  if (signedIn === null) {
+    return (
+      <main className="flex min-h-[100dvh] items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-primary" />
+      </main>
+    );
+  }
+
+  if (!signedIn) return <Lock />;
+  return <App />;
+}
+
+function App() {
+  const queryClient = useQueryClient();
+  const { identity, ready, choose } = useIdentity();
+  const [tab, setTab] = useState<TabId>("home");
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
+  useRealtimeSync(true);
+  const settingsQuery = useSettings(true);
+  const partners = usePartners(settingsQuery.data);
+  const momentsQuery = useMoments(true);
+  const notesQuery = useNotes(true);
+  const kissesQuery = useKisses(true);
+  const presenceQuery = usePresence(true, identity);
+
+  const refresh = (key: string) => queryClient.invalidateQueries({ queryKey: [key] });
+
+  if (!ready) {
+    return (
+      <main className="flex min-h-[100dvh] items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-primary" />
+      </main>
+    );
+  }
+
+  if (!identity) {
+    return <IdentityPicker partners={partners} onChoose={choose} />;
+  }
+
+  const settings = settingsQuery.data;
+
+  return (
+    <main className="relative min-h-[100dvh] pb-24">
+      <div className="glow-top pointer-events-none fixed inset-0 -z-10" />
+      <div className="glow-bottom pointer-events-none fixed inset-0 -z-10" />
+
+      <OfflineBanner />
+
+      <div className="mx-auto w-full max-w-md px-4">
+        <header className="flex items-center justify-between py-4">
+          <div className="flex items-center gap-2">
+            <Heart className="h-5 w-5 fill-primary text-primary" />
+            <h1 className="font-serif text-xl">Pro Tebe</h1>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(true)}
+              aria-label="Nastavení"
+              className="rounded-full border border-border p-2 text-muted-foreground active:scale-95"
+            >
+              <Settings className="h-4 w-4" />
+            </button>
+            <Avatar partner={identity} info={partners[identity]} size="sm" />
+          </div>
+        </header>
+
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={tab}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.22 }}
+          >
+            {tab === "home" && (
+              <div className="space-y-4">
+                {settings ? (
+                  <Counter
+                    startDate={settings.start_date}
+                    onEdit={() => setSettingsOpen(true)}
+                  />
+                ) : (
+                  <SkeletonCard />
+                )}
+                <KissSync
+                  me={identity}
+                  partners={partners}
+                  kisses={kissesQuery.data ?? []}
+                  presence={presenceQuery.data ?? []}
+                />
+              </div>
+            )}
+
+            {tab === "moments" && (
+              <Moments
+                me={identity}
+                partners={partners}
+                moments={momentsQuery.data ?? []}
+                onChanged={() => refresh("moments")}
+              />
+            )}
+
+            {tab === "notes" && (
+              <Notes
+                me={identity}
+                partners={partners}
+                notes={notesQuery.data ?? []}
+                onChanged={() => refresh("notes")}
+              />
+            )}
+
+            {tab === "us" && (
+              <Profile
+                me={identity}
+                partners={partners}
+                presence={presenceQuery.data ?? []}
+                momentsCount={momentsQuery.data?.length ?? 0}
+                notesCount={notesQuery.data?.length ?? 0}
+                onSwitch={(id) => {
+                  choose(id);
+                  audio.haptic(40);
+                }}
+                onOpenSettings={() => setSettingsOpen(true)}
+                onChanged={() => refresh("couple_settings")}
+
+              />
+            )}
+          </motion.div>
+        </AnimatePresence>
+      </div>
+
+      <AnimatePresence>
+        {settingsOpen && settings && (
+          <SettingsModal
+            settings={settings}
+            partners={partners}
+            onClose={() => setSettingsOpen(false)}
+            onSaved={() => refresh("couple_settings")}
+          />
+        )}
+      </AnimatePresence>
+
+      <BottomNav active={tab} onChange={setTab} />
+    </main>
+  );
+}
+
+function SkeletonCard() {
+  return (
+    <div className="card-soft flex h-56 items-center justify-center rounded-3xl">
+      <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+    </div>
+  );
+}
+
+function IdentityPicker({
+  partners,
+  onChoose,
+}: {
+  partners: Record<PartnerId, { name: string; fullName: string; nickname: string; avatarUrl: string; facebookUrl: string; instagramUrl: string }>;
+  onChoose: (id: PartnerId) => void;
+}) {
+  const ids: PartnerId[] = ["frantisek", "michaela"];
+  return (
+    <main className="relative flex min-h-[100dvh] items-center justify-center px-6">
+      <div className="glow-top pointer-events-none fixed inset-0 -z-10" />
+      <div className="card-soft w-full max-w-sm rounded-3xl p-6 text-center">
+        <Heart className="mx-auto h-8 w-8 fill-primary text-primary" />
+        <h2 className="mt-3 font-serif text-2xl">Kdo drží tento telefon?</h2>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Volbu můžeš kdykoliv změnit v záložce „My dva“.
+        </p>
+        <div className="mt-5 space-y-3">
+          {ids.map((id) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => {
+                audio.playChime();
+                audio.haptic(50);
+                onChoose(id);
+              }}
+              className={`flex w-full items-center justify-between rounded-2xl border p-3.5 text-left active:scale-95 ${
+                id === "frantisek"
+                  ? "border-him/40 bg-him/10"
+                  : "border-her/40 bg-her/10"
+              }`}
+            >
+              <span className="flex items-center gap-3">
+                <Avatar partner={id} info={partners[id]} size="md" />
+                <span>
+                  <span className="block text-sm font-semibold">{partners[id].fullName}</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {partners[id].nickname}
+                  </span>
+                </span>
+              </span>
+              <UserCheck className="h-5 w-5 text-gold" />
+            </button>
+          ))}
+        </div>
+      </div>
+    </main>
+  );
+}
+
+function OfflineBanner() {
+  const [offline, setOffline] = useState(
+    typeof navigator !== "undefined" ? !navigator.onLine : false,
+  );
+
+  useState(() => {
+    if (typeof window === "undefined") return;
+    const on = () => setOffline(false);
+    const off = () => setOffline(true);
+    window.addEventListener("online", on);
+    window.addEventListener("offline", off);
+    return () => {
+      window.removeEventListener("online", on);
+      window.removeEventListener("offline", off);
+    };
+  });
+
+  if (!offline) return null;
+  return (
+    <div className="sticky top-0 z-40 flex items-center justify-center gap-2 bg-destructive/90 py-2 text-xs text-destructive-foreground">
+      <WifiOff className="h-3.5 w-3.5" /> Jsi offline — změny se pošlou po připojení
+    </div>
+  );
+}

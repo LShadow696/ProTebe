@@ -1,0 +1,301 @@
+import { useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { Camera, Heart, ImagePlus, Loader2, Trash2, X } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { compressImage } from "@/lib/image";
+import { audio } from "@/lib/sound";
+import { pushToPartner } from "@/lib/push";
+
+import {
+  BUCKET,
+  formatRelative,
+  useSignedUrls,
+  type Moment,
+  type PartnerId,
+  type PartnerInfo,
+} from "@/lib/couple";
+
+export function Moments({
+  me,
+  partners,
+  moments,
+  onChanged,
+}: {
+  me: PartnerId;
+  partners: Record<PartnerId, PartnerInfo>;
+  moments: Moment[];
+  onChanged: () => void;
+}) {
+  const galleryInput = useRef<HTMLInputElement>(null);
+  const cameraInput = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState<Moment | null>(null);
+  const [onlyFavorites, setOnlyFavorites] = useState(false);
+
+  const visible = onlyFavorites ? moments.filter((m) => m.favorite) : moments;
+  const { data: urls } = useSignedUrls(moments.map((m) => m.storage_path));
+
+  const upload = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    setError(null);
+    setUploading(files.length);
+    audio.playShutter();
+    audio.haptic(30);
+
+    let uploaded = 0;
+    for (const file of Array.from(files)) {
+      try {
+        const { blob, ext } = await compressImage(file);
+        const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+        const { error: upErr } = await supabase.storage
+          .from(BUCKET)
+          .upload(path, blob, { contentType: blob.type, cacheControl: "3600" });
+        if (upErr) throw upErr;
+        const { error: rowErr } = await supabase
+          .from("moments")
+          .insert({ storage_path: path, author: me });
+        if (rowErr) throw rowErr;
+        uploaded += 1;
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Fotku se nepodařilo nahrát.");
+      } finally {
+        setUploading((n) => Math.max(0, n - 1));
+      }
+    }
+    if (uploaded > 0) {
+      pushToPartner(
+        me,
+        "Nová fotka 📸",
+        uploaded === 1
+          ? `${partners[me].name} přidal(a) novou fotku`
+          : `${partners[me].name} přidal(a) ${uploaded} nové fotky`,
+        "moment",
+      );
+    }
+    onChanged();
+  };
+
+
+  const toggleFavorite = async (moment: Moment) => {
+    audio.haptic(25);
+    await supabase.from("moments").update({ favorite: !moment.favorite }).eq("id", moment.id);
+    onChanged();
+  };
+
+  const remove = async (moment: Moment) => {
+    audio.haptic(60);
+    await supabase.storage.from(BUCKET).remove([moment.storage_path]);
+    await supabase.from("moments").delete().eq("id", moment.id);
+    setOpen(null);
+    onChanged();
+  };
+
+  const saveCaption = async (moment: Moment, caption: string) => {
+    await supabase.from("moments").update({ caption }).eq("id", moment.id);
+    onChanged();
+  };
+
+  return (
+    <section className="space-y-4">
+      <div className="grid grid-cols-2 gap-3">
+        <button
+          type="button"
+          onClick={() => cameraInput.current?.click()}
+          className="flex items-center justify-center gap-2 rounded-2xl bg-primary py-4 text-sm font-semibold text-primary-foreground active:scale-95"
+        >
+          <Camera className="h-4 w-4" /> Vyfotit
+        </button>
+        <button
+          type="button"
+          onClick={() => galleryInput.current?.click()}
+          className="card-soft flex items-center justify-center gap-2 rounded-2xl py-4 text-sm active:scale-95"
+        >
+          <ImagePlus className="h-4 w-4 text-gold" /> Ze zařízení
+        </button>
+      </div>
+
+      <input
+        ref={cameraInput}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        hidden
+        onChange={(e) => upload(e.target.files)}
+      />
+      <input
+        ref={galleryInput}
+        type="file"
+        accept="image/*"
+        multiple
+        hidden
+        onChange={(e) => upload(e.target.files)}
+      />
+
+      {uploading > 0 && (
+        <p className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" /> nahrávám {uploading}{" "}
+          {uploading === 1 ? "fotku" : "fotky"}…
+        </p>
+      )}
+      {error && <p className="text-center text-xs text-destructive">{error}</p>}
+
+      <div className="flex items-center justify-between px-1">
+        <p className="text-xs text-muted-foreground">
+          {moments.length} {moments.length === 1 ? "moment" : "momentů"}
+        </p>
+        <button
+          type="button"
+          onClick={() => setOnlyFavorites((v) => !v)}
+          className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs ${
+            onlyFavorites
+              ? "border-primary/60 bg-primary/15 text-primary"
+              : "border-border text-muted-foreground"
+          }`}
+        >
+          <Heart className={`h-3.5 w-3.5 ${onlyFavorites ? "fill-primary" : ""}`} /> oblíbené
+        </button>
+      </div>
+
+      {visible.length === 0 ? (
+        <div className="card-soft rounded-3xl p-8 text-center">
+          <ImagePlus className="mx-auto h-8 w-8 text-muted-foreground" />
+          <p className="mt-3 font-serif text-lg">Zatím žádné fotky</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Přidejte první společný moment — druhý telefon ho uvidí hned.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-2">
+          {visible.map((moment) => (
+            <motion.button
+              key={moment.id}
+              type="button"
+              layout
+              onClick={() => setOpen(moment)}
+              className="relative aspect-square overflow-hidden rounded-2xl border border-border bg-secondary/50"
+            >
+              {urls?.[moment.storage_path] ? (
+                <img
+                  src={urls[moment.storage_path]}
+                  alt={moment.caption ?? "Náš moment"}
+                  loading="lazy"
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <span className="flex h-full items-center justify-center">
+                  <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                </span>
+              )}
+              {moment.favorite && (
+                <Heart className="absolute right-2 top-2 h-4 w-4 fill-primary text-primary drop-shadow" />
+              )}
+              <span className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-background/90 to-transparent px-2 py-1.5 text-left text-[10px] text-muted-foreground">
+                {partners[moment.author].name} · {formatRelative(moment.created_at)}
+              </span>
+            </motion.button>
+          ))}
+        </div>
+      )}
+
+      <AnimatePresence>
+        {open && (
+          <Fullscreen
+            moment={open}
+            url={urls?.[open.storage_path]}
+            author={partners[open.author].name}
+            onClose={() => setOpen(null)}
+            onToggleFavorite={() => toggleFavorite(open)}
+            onDelete={() => remove(open)}
+            onSaveCaption={(caption) => saveCaption(open, caption)}
+          />
+        )}
+      </AnimatePresence>
+    </section>
+  );
+}
+
+function Fullscreen({
+  moment,
+  url,
+  author,
+  onClose,
+  onToggleFavorite,
+  onDelete,
+  onSaveCaption,
+}: {
+  moment: Moment;
+  url?: string | undefined;
+  author: string;
+  onClose: () => void;
+  onToggleFavorite: () => void;
+  onDelete: () => void;
+  onSaveCaption: (caption: string) => void;
+}) {
+  const [caption, setCaption] = useState(moment.caption ?? "");
+  const [confirm, setConfirm] = useState(false);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-50 flex flex-col bg-background/97 backdrop-blur-xl"
+    >
+      <div className="flex items-center justify-between p-4">
+        <p className="text-xs text-muted-foreground">
+          {author} · {new Date(moment.created_at).toLocaleString("cs-CZ")}
+        </p>
+        <button type="button" onClick={onClose} aria-label="Zavřít" className="p-2">
+          <X className="h-5 w-5" />
+        </button>
+      </div>
+
+      <motion.div
+        drag="y"
+        dragConstraints={{ top: 0, bottom: 0 }}
+        dragElastic={0.4}
+        onDragEnd={(_, info) => {
+          if (Math.abs(info.offset.y) > 120) onClose();
+        }}
+        className="flex flex-1 items-center justify-center px-3"
+      >
+        {url && (
+          <img
+            src={url}
+            alt={moment.caption ?? "Náš moment"}
+            className="max-h-full max-w-full rounded-2xl object-contain"
+          />
+        )}
+      </motion.div>
+
+      <div className="safe-bottom space-y-3 p-4">
+        <input
+          value={caption}
+          onChange={(e) => setCaption(e.target.value)}
+          onBlur={() => caption !== (moment.caption ?? "") && onSaveCaption(caption)}
+          placeholder="Přidat popisek…"
+          className="w-full rounded-2xl border border-input bg-secondary/60 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-ring"
+        />
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={onToggleFavorite}
+            className="card-soft flex flex-1 items-center justify-center gap-2 rounded-2xl py-3 text-sm active:scale-95"
+          >
+            <Heart className={`h-4 w-4 ${moment.favorite ? "fill-primary text-primary" : ""}`} />
+            {moment.favorite ? "Oblíbená" : "Do oblíbených"}
+          </button>
+          <button
+            type="button"
+            onClick={() => (confirm ? onDelete() : setConfirm(true))}
+            className="flex items-center justify-center gap-2 rounded-2xl border border-destructive/50 px-4 py-3 text-sm text-destructive active:scale-95"
+          >
+            <Trash2 className="h-4 w-4" />
+            {confirm ? "Opravdu smazat?" : "Smazat"}
+          </button>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
