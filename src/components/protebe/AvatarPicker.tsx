@@ -37,8 +37,10 @@ export function AvatarPicker({
       partner === "frantisek" ? { partner_a: next } : { partner_b: next };
     const { error: err } = await supabase
       .from("couple_settings")
-      .update({ ...patch, updated_at: new Date().toISOString() })
-      .eq("id", "main");
+      .upsert(
+        { id: "main", ...patch, updated_at: new Date().toISOString() },
+        { onConflict: "id" },
+      );
 
     setBusy(false);
     if (err) {

@@ -30,13 +30,16 @@ export function SettingsModal({
     setError(null);
     const { error: err } = await supabase
       .from("couple_settings")
-      .update({
-        start_date: startDate,
-        partner_a: a as unknown as Record<string, string>,
-        partner_b: b as unknown as Record<string, string>,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", "main");
+      .upsert(
+        {
+          id: "main",
+          start_date: startDate,
+          partner_a: a as unknown as Record<string, string>,
+          partner_b: b as unknown as Record<string, string>,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "id" },
+      );
     setSaving(false);
     if (err) {
       setError("Uložení se nepovedlo, zkuste to prosím znovu.");
