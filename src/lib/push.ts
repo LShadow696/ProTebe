@@ -5,7 +5,7 @@ import { OTHER, type PartnerId } from "@/lib/couple";
 
 /** Public VAPID key — safe to ship to the browser. */
 export const VAPID_PUBLIC_KEY =
-  "BHqtIYdoCoRarPTtblaSmCm1LO1qoI6IRdQwnFRVyAb0LtXJ3uN1LUxnhfLxc0maje0ySxzFQZ4npagmXopUFz8";
+  "BHhbd7KHT7-OKCMJwqTOelVnU2fiNx748mVms1CkcK__kV3J3wsJY9SUCo--Dxo8W6tcb4LwJv9viCnUGyuCPo8";
 
 export type PushState =
   | "unsupported"
