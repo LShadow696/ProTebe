@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Heart, Loader2, Settings, UserCheck, WifiOff } from "lucide-react";
 import { Avatar } from "@/components/protebe/Avatar";
 import { BottomNav, type TabId } from "@/components/protebe/BottomNav";
+import { Chat } from "@/components/protebe/Chat";
 import { Counter } from "@/components/protebe/Counter";
 import { KissSync } from "@/components/protebe/KissSync";
 import { Lock } from "@/components/protebe/Lock";
@@ -16,6 +17,7 @@ import {
   useCoupleSession,
   useIdentity,
   useKisses,
+  useMessages,
   useMoments,
   useNotes,
   usePartners,
