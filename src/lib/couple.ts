@@ -40,6 +40,14 @@ export interface Note {
   created_at: string;
 }
 
+export interface ChatMessage {
+  id: string;
+  author: PartnerId;
+  body: string;
+  read_at: string | null;
+  created_at: string;
+}
+
 export interface Kiss {
   id: string;
   author: PartnerId;
@@ -116,7 +124,14 @@ export async function unlockWithCode(code: string) {
 
 /* ---------------- realtime-backed data ---------------- */
 
-const TABLES = ["couple_settings", "moments", "notes", "kisses", "presence"] as const;
+const TABLES = [
+  "couple_settings",
+  "moments",
+  "notes",
+  "messages",
+  "kisses",
+  "presence",
+] as const;
 
 export function useRealtimeSync(enabled: boolean) {
   const queryClient = useQueryClient();
