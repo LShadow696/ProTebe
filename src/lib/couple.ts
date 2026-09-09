@@ -376,3 +376,85 @@ export function formatRelative(iso: string) {
     month: "long",
   });
 }
+
+/* ---------------- kalendář a přání ---------------- */
+
+export function useEvents(enabled: boolean) {
+  return useQuery({
+    queryKey: ["events"],
+    enabled,
+    queryFn: async (): Promise<CoupleEvent[]> => {
+      const { data, error } = await supabase
+        .from("events")
+        .select("*")
+        .order("starts_at", { ascending: true });
+      if (error) throw error;
+      return (data ?? []) as unknown as CoupleEvent[];
+    },
+  });
+}
+
+export function useWishes(enabled: boolean) {
+  return useQuery({
+    queryKey: ["wishes"],
+    enabled,
+    queryFn: async (): Promise<Wish[]> => {
+      const { data, error } = await supabase
+        .from("wishes")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as unknown as Wish[];
+    },
+  });
+}
+
+/** Odpočet do dalšího nadcházejícího dne. */
+export function countdownDays(iso: string) {
+  const diff = new Date(iso).getTime() - Date.now();
+  return Math.ceil(diff / 86400000);
+}
+
+/** Vytvoří .ics soubor, který si telefon přidá do svého kalendáře. */
+export function downloadIcs(event: CoupleEvent) {
+  const start = new Date(event.starts_at);
+  const end = new Date(start.getTime() + 60 * 60 * 1000);
+  const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+  const day = (d: Date) =>
+    `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+  const esc = (s: string) => s.replace(/([,;\\])/g, "\\$1").replace(/\n/g, "\\n");
+
+  const when = event.all_day
+    ? [`DTSTART;VALUE=DATE:${day(start)}`, `DTEND;VALUE=DATE:${day(new Date(start.getTime() + 86400000))}`]
+    : [`DTSTART:${stamp(start)}`, `DTEND:${stamp(end)}`];
+
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Pro Tebe//CS",
+    "CALSCALE:GREGORIAN",
+    "BEGIN:VEVENT",
+    `UID:${event.id}@protebe`,
+    `DTSTAMP:${stamp(new Date())}`,
+    ...when,
+    `SUMMARY:${esc(event.title)}`,
+    ...(event.notes ? [`DESCRIPTION:${esc(event.notes)}`] : []),
+    "BEGIN:VALARM",
+    "TRIGGER:-PT60M",
+    "ACTION:DISPLAY",
+    `DESCRIPTION:${esc(event.title)}`,
+    "END:VALARM",
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ];
+
+  const blob = new Blob([lines.join("\r\n")], { type: "text/calendar;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${event.title.replace(/[^\p{L}\p{N}]+/gu, "-").slice(0, 40) || "udalost"}.ics`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
