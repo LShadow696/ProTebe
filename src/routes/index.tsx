@@ -81,6 +81,7 @@ function App() {
   const partners = usePartners(settingsQuery.data);
   const momentsQuery = useMoments(true);
   const notesQuery = useNotes(true);
+  const messagesQuery = useMessages(true);
   const kissesQuery = useKisses(true);
   const presenceQuery = usePresence(true, identity);
 
