@@ -292,13 +292,29 @@ function Fullscreen({
       </motion.div>
 
       <div className="safe-bottom space-y-3 p-4">
-        <input
-          value={caption}
-          onChange={(e) => setCaption(e.target.value)}
-          onBlur={() => caption !== (moment.caption ?? "") && onSaveCaption(caption)}
-          placeholder="Přidat popisek…"
-          className="w-full rounded-2xl border border-input bg-secondary/60 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-ring"
-        />
+        <div className="flex gap-2">
+          <input
+            value={caption}
+            onChange={(e) => setCaption(e.target.value)}
+            onBlur={() => caption !== (moment.caption ?? "") && onSaveCaption(caption)}
+            placeholder="Přidat popisek…"
+            className="glass flex-1 rounded-2xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-ring"
+          />
+          <button
+            type="button"
+            onClick={suggestCaption}
+            disabled={aiBusy || !url}
+            aria-label="Vymyslet popisek"
+            className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground active:scale-95 disabled:opacity-60"
+          >
+            {aiBusy ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Wand2 className="h-4 w-4" />
+            )}
+          </button>
+        </div>
+        {aiError && <p className="text-xs text-destructive">{aiError}</p>}
         <div className="flex gap-2">
           <button
             type="button"
