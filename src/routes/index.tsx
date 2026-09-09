@@ -171,15 +171,6 @@ function App() {
             )}
 
 
-            {tab === "notes" && (
-              <Notes
-                me={identity}
-                partners={partners}
-                notes={notesQuery.data ?? []}
-                onChanged={() => refresh("notes")}
-              />
-            )}
-
             {tab === "us" && (
               <Profile
                 me={identity}
