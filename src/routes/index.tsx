@@ -177,7 +177,7 @@ function App() {
                 partners={partners}
                 presence={presenceQuery.data ?? []}
                 momentsCount={momentsQuery.data?.length ?? 0}
-                notesCount={notesQuery.data?.length ?? 0}
+                notesCount={messagesQuery.data?.length ?? 0}
                 onSwitch={(id) => {
                   choose(id);
                   audio.haptic(40);
