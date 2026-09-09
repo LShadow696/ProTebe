@@ -55,6 +55,30 @@ export interface Kiss {
   created_at: string;
 }
 
+export type EventKind = "event" | "reminder" | "countdown";
+
+export interface CoupleEvent {
+  id: string;
+  title: string;
+  notes: string | null;
+  starts_at: string;
+  all_day: boolean;
+  kind: string;
+  author: PartnerId;
+  done: boolean;
+  created_at: string;
+}
+
+export interface Wish {
+  id: string;
+  title: string;
+  note: string | null;
+  author: PartnerId;
+  done: boolean;
+  done_at: string | null;
+  created_at: string;
+}
+
 export interface Presence {
   partner: PartnerId;
   last_seen: string;
@@ -130,6 +154,8 @@ const TABLES = [
   "messages",
   "kisses",
   "presence",
+  "events",
+  "wishes",
 ] as const;
 
 export function useRealtimeSync(enabled: boolean) {
