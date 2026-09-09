@@ -1,13 +1,12 @@
-import { Heart, Image, MessageCircleHeart, MessagesSquare, Users } from "lucide-react";
+import { Heart, Image, MessageCircleHeart, Users } from "lucide-react";
 import { audio } from "@/lib/sound";
 
-export type TabId = "home" | "moments" | "chat" | "notes" | "us";
+export type TabId = "home" | "moments" | "chat" | "us";
 
 const TABS: { id: TabId; label: string; icon: typeof Heart }[] = [
   { id: "home", label: "Domů", icon: Heart },
   { id: "moments", label: "Momenty", icon: Image },
-  { id: "chat", label: "Chat", icon: MessagesSquare },
-  { id: "notes", label: "Vzkazy", icon: MessageCircleHeart },
+  { id: "chat", label: "Vzkazy", icon: MessageCircleHeart },
   { id: "us", label: "My dva", icon: Users },
 ];
 

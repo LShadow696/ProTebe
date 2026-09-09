@@ -10,7 +10,6 @@ import { Counter } from "@/components/protebe/Counter";
 import { KissSync } from "@/components/protebe/KissSync";
 import { Lock } from "@/components/protebe/Lock";
 import { Moments } from "@/components/protebe/Moments";
-import { Notes } from "@/components/protebe/Notes";
 import { Profile } from "@/components/protebe/Profile";
 import { SettingsModal } from "@/components/protebe/SettingsModal";
 import {
@@ -19,7 +18,6 @@ import {
   useKisses,
   useMessages,
   useMoments,
-  useNotes,
   usePartners,
   usePresence,
   useRealtimeSync,
@@ -80,7 +78,6 @@ function App() {
   const settingsQuery = useSettings(true);
   const partners = usePartners(settingsQuery.data);
   const momentsQuery = useMoments(true);
-  const notesQuery = useNotes(true);
   const messagesQuery = useMessages(true);
   const kissesQuery = useKisses(true);
   const presenceQuery = usePresence(true, identity);
