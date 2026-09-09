@@ -149,9 +149,17 @@ export function useSettings(enabled: boolean) {
         .from("couple_settings")
         .select("*")
         .eq("id", "main")
-        .single();
+        .maybeSingle();
       if (error) throw error;
-      return data as unknown as CoupleSettings;
+      if (data) return data as unknown as CoupleSettings;
+
+      const { data: created, error: insertError } = await supabase
+        .from("couple_settings")
+        .upsert({ id: "main" }, { onConflict: "id" })
+        .select("*")
+        .single();
+      if (insertError) throw insertError;
+      return created as unknown as CoupleSettings;
     },
   });
 }
