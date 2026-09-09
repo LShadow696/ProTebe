@@ -163,6 +163,17 @@ function App() {
               />
             )}
 
+            {tab === "chat" && (
+              <Chat
+                me={identity}
+                partners={partners}
+                messages={messagesQuery.data ?? []}
+                loading={messagesQuery.isLoading}
+                onChanged={() => refresh("messages")}
+              />
+            )}
+
+
             {tab === "notes" && (
               <Notes
                 me={identity}
@@ -203,7 +214,17 @@ function App() {
         )}
       </AnimatePresence>
 
-      <BottomNav active={tab} onChange={setTab} />
+      <BottomNav
+        active={tab}
+        onChange={setTab}
+        unread={
+          tab === "chat"
+            ? 0
+            : (messagesQuery.data ?? []).filter(
+                (m) => m.author !== identity && !m.read_at,
+              ).length
+        }
+      />
     </main>
   );
 }
