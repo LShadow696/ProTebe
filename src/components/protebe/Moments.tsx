@@ -236,6 +236,26 @@ function Fullscreen({
 }) {
   const [caption, setCaption] = useState(moment.caption ?? "");
   const [confirm, setConfirm] = useState(false);
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const askCaption = useServerFn(photoCaption);
+
+  const suggestCaption = async () => {
+    if (!url) return;
+    setAiBusy(true);
+    setAiError(null);
+    audio.haptic(20);
+    try {
+      const small = await urlToSmallDataUrl(url);
+      const result = await askCaption({ data: { imageUrl: small } });
+      setCaption(result.caption);
+      onSaveCaption(result.caption);
+    } catch (e) {
+      setAiError(e instanceof Error ? e.message : "Popisek se nepodařilo vymyslet.");
+    } finally {
+      setAiBusy(false);
+    }
+  };
 
   return (
     <motion.div
