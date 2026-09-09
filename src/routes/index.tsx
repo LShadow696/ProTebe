@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Heart, Loader2, Settings, UserCheck, WifiOff } from "lucide-react";
 import { Avatar } from "@/components/protebe/Avatar";
 import { BottomNav, type TabId } from "@/components/protebe/BottomNav";
+import { Chat } from "@/components/protebe/Chat";
 import { Counter } from "@/components/protebe/Counter";
 import { KissSync } from "@/components/protebe/KissSync";
 import { Lock } from "@/components/protebe/Lock";
@@ -16,6 +17,7 @@ import {
   useCoupleSession,
   useIdentity,
   useKisses,
+  useMessages,
   useMoments,
   useNotes,
   usePartners,
@@ -79,6 +81,7 @@ function App() {
   const partners = usePartners(settingsQuery.data);
   const momentsQuery = useMoments(true);
   const notesQuery = useNotes(true);
+  const messagesQuery = useMessages(true);
   const kissesQuery = useKisses(true);
   const presenceQuery = usePresence(true, identity);
 
@@ -160,6 +163,17 @@ function App() {
               />
             )}
 
+            {tab === "chat" && (
+              <Chat
+                me={identity}
+                partners={partners}
+                messages={messagesQuery.data ?? []}
+                loading={messagesQuery.isLoading}
+                onChanged={() => refresh("messages")}
+              />
+            )}
+
+
             {tab === "notes" && (
               <Notes
                 me={identity}
@@ -200,7 +214,17 @@ function App() {
         )}
       </AnimatePresence>
 
-      <BottomNav active={tab} onChange={setTab} />
+      <BottomNav
+        active={tab}
+        onChange={setTab}
+        unread={
+          tab === "chat"
+            ? 0
+            : (messagesQuery.data ?? []).filter(
+                (m) => m.author !== identity && !m.read_at,
+              ).length
+        }
+      />
     </main>
   );
 }

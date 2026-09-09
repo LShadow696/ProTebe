@@ -59,6 +59,30 @@ export type Database = {
         }
         Relationships: []
       }
+      messages: {
+        Row: {
+          author: string
+          body: string
+          created_at: string
+          id: string
+          read_at: string | null
+        }
+        Insert: {
+          author?: string
+          body: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+        }
+        Update: {
+          author?: string
+          body?: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+        }
+        Relationships: []
+      }
       moments: {
         Row: {
           author: string

@@ -40,6 +40,14 @@ export interface Note {
   created_at: string;
 }
 
+export interface ChatMessage {
+  id: string;
+  author: PartnerId;
+  body: string;
+  read_at: string | null;
+  created_at: string;
+}
+
 export interface Kiss {
   id: string;
   author: PartnerId;
@@ -116,7 +124,14 @@ export async function unlockWithCode(code: string) {
 
 /* ---------------- realtime-backed data ---------------- */
 
-const TABLES = ["couple_settings", "moments", "notes", "kisses", "presence"] as const;
+const TABLES = [
+  "couple_settings",
+  "moments",
+  "notes",
+  "messages",
+  "kisses",
+  "presence",
+] as const;
 
 export function useRealtimeSync(enabled: boolean) {
   const queryClient = useQueryClient();
@@ -219,6 +234,23 @@ export function useNotes(enabled: boolean) {
     },
   });
 }
+
+export function useMessages(enabled: boolean) {
+  return useQuery({
+    queryKey: ["messages"],
+    enabled,
+    queryFn: async (): Promise<ChatMessage[]> => {
+      const { data, error } = await supabase
+        .from("messages")
+        .select("*")
+        .order("created_at", { ascending: true })
+        .limit(500);
+      if (error) throw error;
+      return (data ?? []) as unknown as ChatMessage[];
+    },
+  });
+}
+
 
 export function useKisses(enabled: boolean) {
   return useQuery({
