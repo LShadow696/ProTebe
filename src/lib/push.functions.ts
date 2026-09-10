@@ -83,7 +83,7 @@ export const sendPush = createServerFn({ method: "POST" })
     }
 
     if (stale.length > 0) {
-      await context.supabase.from("push_subscriptions").delete().in("endpoint", stale);
+      await supabaseAdmin.from("push_subscriptions").delete().in("endpoint", stale);
     }
 
     return { sent };
