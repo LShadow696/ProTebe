@@ -31,6 +31,7 @@ import {
 import { audio } from "@/lib/sound";
 
 export const Route = createFileRoute("/")({
+  staticData: { sitemap: true },
   ssr: false,
   head: () => ({
     meta: [
