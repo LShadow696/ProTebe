@@ -189,6 +189,26 @@ export function usePushNotifications(me: PartnerId | null) {
     setState("off");
   }, []);
 
+  // Silently re-subscribe when the stored subscription uses an outdated key.
+  useEffect(() => {
+    if (!me || state !== "on") return;
+    let active = true;
+    (async () => {
+      try {
+        const reg = await navigator.serviceWorker.getRegistration("/");
+        const sub = await reg?.pushManager.getSubscription();
+        if (!sub || !active) return;
+        const key = await serverVapidKey();
+        if (subscriptionKeyMismatch(sub, key) && active) await enable();
+      } catch {
+        /* ignore */
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [me, state, enable]);
+
   return { state, enable, disable };
 }
 
