@@ -117,12 +117,13 @@ export function usePushNotifications(me: PartnerId | null) {
       const {
         data: { user },
       } = await supabase.auth.getUser();
+      if (!user) throw new Error("Nepřihlášený uživatel");
       const { error } = await supabase.from("push_subscriptions").upsert({
         endpoint: sub.endpoint,
         partner: me,
         p256dh: toKey(sub, "p256dh"),
         auth: toKey(sub, "auth"),
-        user_id: user?.id,
+        user_id: user.id,
       });
       if (error) throw error;
       setState("on");
