@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
 export const COUPLE_EMAIL = "my@protebe.app";
@@ -33,14 +33,6 @@ export interface Moment {
   created_at: string;
 }
 
-export interface Note {
-  id: string;
-  author: PartnerId;
-  body: string;
-  read_at: string | null;
-  created_at: string;
-}
-
 export interface ChatMessage {
   id: string;
   author: PartnerId;
@@ -55,8 +47,6 @@ export interface Kiss {
   kind: string;
   created_at: string;
 }
-
-export type EventKind = "event" | "reminder" | "countdown";
 
 export interface CoupleEvent {
   id: string;
@@ -166,17 +156,31 @@ export function useRealtimeSync(enabled: boolean) {
 
   useEffect(() => {
     if (!enabled) return;
-    const channel = supabase.channel("protebe-sync");
+
+    const channel = supabase.channel("protebe-sync", {
+        config: {
+            presence: { key: 'couple' }
+        }
+    });
+
     TABLES.forEach((table) => {
       channel.on(
         "postgres_changes",
         { event: "*", schema: "public", table },
-        () => {
+        (payload) => {
+          // Invalidate specific table queries
           queryClient.invalidateQueries({ queryKey: [table] });
         },
       );
     });
-    channel.subscribe();
+
+    channel.subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+            // Refetch everything once to ensure we didn't miss anything while disconnected
+            TABLES.forEach(table => queryClient.invalidateQueries({ queryKey: [table] }));
+        }
+    });
+
     return () => {
       supabase.removeChannel(channel);
     };
@@ -247,7 +251,6 @@ export function useMoments(enabled: boolean) {
   });
 }
 
-
 export function useMessages(enabled: boolean) {
   return useQuery({
     queryKey: ["messages"],
@@ -263,7 +266,6 @@ export function useMessages(enabled: boolean) {
     },
   });
 }
-
 
 export function useKisses(enabled: boolean) {
   return useQuery({
@@ -285,7 +287,7 @@ export function usePresence(enabled: boolean, me: PartnerId | null) {
   const query = useQuery({
     queryKey: ["presence"],
     enabled,
-    refetchInterval: enabled ? 20000 : false,
+    refetchInterval: enabled ? 30000 : false,
     queryFn: async (): Promise<Presence[]> => {
       const { data, error } = await supabase.from("presence").select("*");
       if (error) throw error;
@@ -295,21 +297,31 @@ export function usePresence(enabled: boolean, me: PartnerId | null) {
 
   useEffect(() => {
     if (!enabled || !me) return;
-    const beat = () => {
-      supabase
-        .from("presence")
-        .upsert({ partner: me, last_seen: new Date().toISOString() })
-        .then(() => {});
+    
+    const beat = async () => {
+      try {
+        await supabase
+          .from("presence")
+          .upsert({ partner: me, last_seen: new Date().toISOString() });
+      } catch (e) {
+        // Ignore heartbeat errors
+      }
     };
+
     beat();
-    const timer = setInterval(beat, 25000);
-    const onVisible = () => {
-      if (document.visibilityState === "visible") beat();
+    const timer = setInterval(beat, 45000);
+    
+    const onFocus = () => {
+        if (document.visibilityState === "visible") beat();
     };
-    document.addEventListener("visibilitychange", onVisible);
+    
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onFocus);
+    
     return () => {
       clearInterval(timer);
-      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onFocus);
     };
   }, [enabled, me]);
 
@@ -318,7 +330,8 @@ export function usePresence(enabled: boolean, me: PartnerId | null) {
 
 export function isOnline(row?: Presence) {
   if (!row) return false;
-  return Date.now() - new Date(row.last_seen).getTime() < 70000;
+  // If last seen in last 90 seconds, consider online
+  return Date.now() - new Date(row.last_seen).getTime() < 90000;
 }
 
 /* ---------------- signed photo urls ---------------- */
@@ -425,7 +438,7 @@ export function downloadIcs(event: CoupleEvent) {
   const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
   const day = (d: Date) =>
     `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
-  const esc = (s: string) => s.replace(/([,;\\])/g, "\\$1").replace(/\n/g, "\\n");
+  const esc = (s: string) => s.replace(/([,;\\])/g, "\\").replace(/\n/g, "\\n");
 
   const when = event.all_day
     ? [`DTSTART;VALUE=DATE:${day(start)}`, `DTEND;VALUE=DATE:${day(new Date(start.getTime() + 86400000))}`]
@@ -464,4 +477,120 @@ export function downloadIcs(event: CoupleEvent) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+/* ---------------- Mutations with Optimistic UI ---------------- */
+
+export function useSendMessage() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async ({ me, body }: { me: PartnerId, body: string }) => {
+            const { data, error } = await supabase.from("messages").insert({ author: me, body }).select().single();
+            if (error) throw error;
+            return data;
+        },
+        onMutate: async (newMessage) => {
+            await queryClient.cancelQueries({ queryKey: ['messages'] });
+            const previousMessages = queryClient.getQueryData<ChatMessage[]>(['messages']);
+            queryClient.setQueryData(['messages'], (old: ChatMessage[] = []) => [
+                ...old,
+                {
+                    id: 'temp-' + Date.now(),
+                    author: newMessage.me,
+                    body: newMessage.body,
+                    created_at: new Date().toISOString(),
+                    read_at: null
+                }
+            ]);
+            return { previousMessages };
+        },
+        onError: (err, newMessage, context) => {
+            queryClient.setQueryData(['messages'], context?.previousMessages);
+        },
+        onSettled: () => {
+            queryClient.invalidateQueries({ queryKey: ['messages'] });
+        }
+    });
+}
+
+export function useSendKiss() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async ({ me, kind }: { me: PartnerId, kind: string }) => {
+            const { data, error } = await supabase.from("kisses").insert({ author: me, kind }).select().single();
+            if (error) throw error;
+            return data;
+        },
+        onMutate: async (newKiss) => {
+            await queryClient.cancelQueries({ queryKey: ['kisses'] });
+            const previousKisses = queryClient.getQueryData<Kiss[]>(['kisses']);
+            queryClient.setQueryData(['kisses'], (old: Kiss[] = []) => [
+                {
+                    id: 'temp-' + Date.now(),
+                    author: newKiss.me,
+                    kind: newKiss.kind,
+                    created_at: new Date().toISOString(),
+                },
+                ...(old || []).slice(0, 29)
+            ]);
+            return { previousKisses };
+        },
+        onError: (err, newKiss, context) => {
+            queryClient.setQueryData(['kisses'], context?.previousKisses);
+        },
+        onSettled: () => {
+            queryClient.invalidateQueries({ queryKey: ['kisses'] });
+        }
+    });
+}
+
+export function useToggleWish() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async (wish: Wish) => {
+            const { error } = await supabase
+                .from("wishes")
+                .update({ done: !wish.done, done_at: wish.done ? null : new Date().toISOString() })
+                .eq("id", wish.id);
+            if (error) throw error;
+        },
+        onMutate: async (updatedWish) => {
+            await queryClient.cancelQueries({ queryKey: ['wishes'] });
+            const previousWishes = queryClient.getQueryData<Wish[]>(['wishes']);
+            queryClient.setQueryData(['wishes'], (old: Wish[] = []) => 
+                old.map(w => w.id === updatedWish.id ? { ...w, done: !w.done, done_at: w.done ? null : new Date().toISOString() } : w)
+            );
+            return { previousWishes };
+        },
+        onError: (err, updatedWish, context) => {
+            queryClient.setQueryData(['wishes'], context?.previousWishes);
+        },
+        onSettled: () => {
+            queryClient.invalidateQueries({ queryKey: ['wishes'] });
+        }
+    });
+}
+
+export function useToggleEvent() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async (event: CoupleEvent) => {
+            const { error } = await supabase.from("events").update({ done: !event.done }).eq("id", event.id);
+            if (error) throw error;
+        },
+        onMutate: async (updatedEvent) => {
+            await queryClient.cancelQueries({ queryKey: ['events'] });
+            const previousEvents = queryClient.getQueryData<CoupleEvent[]>(['events']);
+            queryClient.setQueryData(['events'], (old: CoupleEvent[] = []) => 
+                old.map(e => e.id === updatedEvent.id ? { ...e, done: !e.done } : e)
+            );
+            return { previousEvents };
+        },
+        onError: (err, updatedEvent, context) => {
+            queryClient.setQueryData(['events'], context?.previousEvents);
+        },
+        onSettled: () => {
+            queryClient.invalidateQueries({ queryKey: ['events'] });
+        }
+    });
 }
