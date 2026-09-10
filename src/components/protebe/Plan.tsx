@@ -265,6 +265,18 @@ function Calendar({
                   </button>
                 ))}
               </div>
+              <select
+                value={remind}
+                onChange={(e) => setRemind(Number(e.target.value))}
+                aria-label="Připomínka"
+                className="w-full rounded-2xl border border-input bg-background/40 px-4 py-3 text-sm outline-none"
+              >
+                {REMIND_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    🔔 {o.label}
+                  </option>
+                ))}
+              </select>
               <textarea
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
