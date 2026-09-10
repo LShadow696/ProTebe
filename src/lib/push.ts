@@ -3,9 +3,40 @@ import { supabase } from "@/integrations/supabase/client";
 import { sendPush } from "@/lib/push.functions";
 import { OTHER, type PartnerId } from "@/lib/couple";
 
-/** Public VAPID key — safe to ship to the browser. */
+/** Fallback public VAPID key (must match the server key). */
 export const VAPID_PUBLIC_KEY =
-  "BHhbd7KHT7-OKCMJwqTOelVnU2fiNx748mVms1CkcK__kV3J3wsJY9SUCo--Dxo8W6tcb4LwJv9viCnUGyuCPo8";
+  "BE1cHi-sRJ1v_XeVui_ANVFuyAeR_aa3zV_q3XIjzed2iEO7yCwGp4g2RUAnJLx1pVztjUGZr6L-SmTkJUxHDmg";
+
+/** Always subscribe with the key the server actually signs with. */
+async function serverVapidKey(): Promise<string> {
+  try {
+    const res = await fetch("/api/public/vapid-key");
+    const json = (await res.json()) as { key?: string };
+    return json.key && json.key.length > 20 ? json.key : VAPID_PUBLIC_KEY;
+  } catch {
+    return VAPID_PUBLIC_KEY;
+  }
+}
+
+function bytesToBase64Url(buffer: ArrayBuffer) {
+  const bytes = new Uint8Array(buffer);
+  let binary = "";
+  bytes.forEach((b) => {
+    binary += String.fromCharCode(b);
+  });
+  return window
+    .btoa(binary)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+}
+
+/** True when the existing subscription was created with a different VAPID key. */
+function subscriptionKeyMismatch(sub: PushSubscription, key: string) {
+  const applied = sub.options?.applicationServerKey;
+  if (!applied) return false;
+  return bytesToBase64Url(applied) !== key;
+}
 
 export type PushState =
   | "unsupported"
