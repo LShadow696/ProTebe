@@ -167,15 +167,15 @@ function Calendar({
     onChanged();
   };
 
-  const toggleDone = async (event: CoupleEvent) => {
+  const toggleDone = (event: CoupleEvent) => {
     audio.haptic(20);
-    await supabase.from("events").update({ done: !event.done }).eq("id", event.id);
+    toggleEvent.mutate(event);
     onChanged();
   };
 
-  const remove = async (event: CoupleEvent) => {
+  const remove = (event: CoupleEvent) => {
     audio.haptic(50);
-    await supabase.from("events").delete().eq("id", event.id);
+    deleteEvent.mutate(event.id);
     onChanged();
   };
 
@@ -448,7 +448,7 @@ function Wishes({
     onChanged();
   };
 
-  const toggle = async (wish: Wish) => {
+  const toggle = (wish: Wish) => {
     audio.haptic(20);
     await supabase
       .from("wishes")
@@ -457,9 +457,9 @@ function Wishes({
     onChanged();
   };
 
-  const remove = async (wish: Wish) => {
+  const remove = (wish: Wish) => {
     audio.haptic(50);
-    await supabase.from("wishes").delete().eq("id", wish.id);
+    deleteWish.mutate(wish.id);
     onChanged();
   };
 
