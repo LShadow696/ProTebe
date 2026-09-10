@@ -213,6 +213,7 @@ export type Database = {
           endpoint: string
           p256dh: string
           partner: string
+          user_id: string
         }
         Insert: {
           auth: string
@@ -220,6 +221,7 @@ export type Database = {
           endpoint: string
           p256dh: string
           partner: string
+          user_id: string
         }
         Update: {
           auth?: string
@@ -227,6 +229,7 @@ export type Database = {
           endpoint?: string
           p256dh?: string
           partner?: string
+          user_id?: string
         }
         Relationships: []
       }
