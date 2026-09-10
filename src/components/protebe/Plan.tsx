@@ -118,6 +118,7 @@ function Calendar({
   const [time, setTime] = useState("19:00");
   const [allDay, setAllDay] = useState(false);
   const [kind, setKind] = useState("event");
+  const [remind, setRemind] = useState(1440);
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -150,6 +151,7 @@ function Calendar({
       starts_at: startsAt,
       all_day: allDay,
       kind,
+      remind_minutes: remind,
       author: me,
     });
     setSaving(false);
