@@ -82,7 +82,7 @@ export function Chat({
 
   return (
     <section className="flex flex-col gap-3">
-      <div className="card-soft min-h-[50vh] rounded-3xl p-3">
+      <div className="card-soft min-h-[50vh] rounded-2xl p-3">
         {loading ? (
           <div className="flex h-40 items-center justify-center">
             <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
@@ -144,14 +144,14 @@ export function Chat({
           }}
           rows={1}
           placeholder="Napiš zprávu…"
-          className="max-h-32 min-h-[46px] flex-1 resize-none rounded-2xl border border-input bg-secondary/50 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-ring"
+          className="max-h-32 min-h-[46px] flex-1 resize-none rounded-xl border border-input bg-secondary/40 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-ring"
         />
         <button
           type="button"
           onClick={send}
           disabled={sending || body.trim().length === 0}
           aria-label="Poslat zprávu"
-          className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground active:scale-95 disabled:opacity-50"
+          className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground active:scale-95 disabled:opacity-50"
         >
           {sending ? (
             <Loader2 className="h-4 w-4 animate-spin" />

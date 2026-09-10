@@ -76,7 +76,7 @@ export function KissSync({
 
 
   return (
-    <section className="card-soft relative overflow-hidden rounded-3xl p-5">
+    <section className="card-soft relative overflow-hidden rounded-2xl p-5">
       <div className="pointer-events-none absolute inset-0">
         <AnimatePresence>
           {hearts.map((id) => (
@@ -132,7 +132,7 @@ export function KissSync({
             type="button"
             disabled={sending}
             onClick={() => send(action.kind)}
-            className="flex flex-col items-center gap-1.5 rounded-2xl border border-border bg-secondary/50 py-4 text-xs text-foreground transition active:scale-95 disabled:opacity-60"
+            className="flex flex-col items-center gap-1.5 rounded-xl border border-border bg-secondary/35 py-4 text-xs text-foreground transition active:scale-95 disabled:opacity-60"
           >
             <action.icon className="h-5 w-5 text-primary" />
             {action.label}

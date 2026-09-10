@@ -27,6 +27,7 @@ export interface Moment {
   id: string;
   storage_path: string;
   caption: string | null;
+  location: string | null;
   author: PartnerId;
   favorite: boolean;
   created_at: string;

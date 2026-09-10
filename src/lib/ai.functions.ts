@@ -39,71 +39,8 @@ async function callGateway(messages: { role: string; content: string | ChatConte
   return content;
 }
 
-export interface TextIdea {
-  title: string;
-  why: string;
-  kind: "date" | "wish";
-}
-
-/**
- * Nápady z libovolného textu, který uživatel zadá nebo vloží
- * (nálada, poznámky, úryvek konverzace, seznam přání…).
- */
-export const ideasFromText = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((input: { text: string }) => {
-    const text = String(input?.text ?? "").trim();
-    if (text.length < 2) throw new Error("Napiš nebo vlož trochu víc textu.");
-    return { text: text.slice(0, 4000) };
-  })
-  .handler(async ({ data }) => {
-    const today = new Date().toLocaleDateString("cs-CZ", {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-    });
-
-    const raw = await callGateway([
-      {
-        role: "system",
-        content:
-          "Jsi romantický pomocník páru František (Fanda) a Michaela (Míša) z Česka. " +
-          "Uživatel ti pošle libovolný text — náladu, poznámky, plány, úryvek konverzace nebo seznam. " +
-          "Pečlivě si ten text přečti, vytáhni z něj to podstatné a navrhni 4 až 6 konkrétních nápadů, " +
-          "které z toho textu opravdu vycházejí (ne obecné rady). " +
-          "Odpovídej výhradně česky, hřejivě a konkrétně. " +
-          "Každý nápad na jednom řádku přesně ve formátu: název | krátká věta proč | rande NEBO přání. " +
-          "Použij „rande“, když jde o společnou aktivitu s časem, a „přání“, když jde o věc, dárek nebo úkol. " +
-          "Žádné číslování, nadpisy ani odrážky.",
-      },
-      {
-        role: "user",
-        content: `Dnes je ${today}. Text od nás:\n${data.text}`,
-      },
-    ]);
-
-    const ideas: TextIdea[] = raw
-      .split("\n")
-      .map((line) => line.replace(/^\s*[-*\d.)]+\s*/, "").trim())
-      .filter((line) => line.includes("|"))
-      .map((line) => {
-        const parts = line.split("|").map((p) => p.trim());
-        const kindRaw = (parts[2] ?? "").toLowerCase();
-        return {
-          title: (parts[0] ?? "").slice(0, 90),
-          why: (parts[1] ?? "").slice(0, 200),
-          kind: kindRaw.startsWith("př") || kindRaw.startsWith("pr") ? "wish" : "date",
-        } as TextIdea;
-      })
-      .filter((idea) => idea.title.length > 1)
-      .slice(0, 6);
-
-    if (ideas.length === 0) throw new Error("AI z toho textu nic nevytáhla, zkus to jinak.");
-    return { ideas };
-  });
-
-/** Popisek k fotce. */
-export const photoCaption = createServerFn({ method: "POST" })
+/** Krátký popisek a odhad místa podle obsahu fotografie. */
+export const photoDetails = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { imageUrl: string }) => {
     const url = String(input?.imageUrl ?? "");
@@ -111,21 +48,26 @@ export const photoCaption = createServerFn({ method: "POST" })
     return { imageUrl: url };
   })
   .handler(async ({ data }) => {
-    const caption = await callGateway([
+    const result = await callGateway([
       {
         role: "system",
         content:
-          "Vymysli krátký romantický český popisek k fotce páru František a Michaela. " +
-          "Maximálně 8 slov, klidně s jedním emoji. Vrať jen samotný popisek bez uvozovek.",
+          "Prohlédni fotografii páru František a Michaela. Vymysli krátký romantický český popisek " +
+          "o maximálně 8 slovech a odhadni viditelné místo. Nehádej konkrétní podnik ani město, pokud není jasně rozpoznatelné. " +
+          "Vrať přesně jeden řádek ve formátu: popisek | místo. Pokud místo nelze poznat, napiš za oddělovač Neznámé místo.",
       },
       {
         role: "user",
         content: [
-          { type: "text", text: "Popisek k této fotce:" },
+          { type: "text", text: "Navrhni popisek a urči místo této fotky:" },
           { type: "image_url", image_url: { url: data.imageUrl } },
         ],
       },
     ]);
 
-    return { caption: caption.replace(/^["'„“]|["'“”]$/g, "").slice(0, 120) };
+    const [captionRaw = "Náš společný moment", locationRaw = "Neznámé místo"] = result.split("|");
+    return {
+      caption: captionRaw.trim().replace(/^["'„“]|["'“”]$/g, "").slice(0, 120),
+      location: locationRaw.trim().replace(/^["'„“]|["'“”]$/g, "").slice(0, 120),
+    };
   });

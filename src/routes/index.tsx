@@ -2,12 +2,11 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "motion/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Heart, Loader2, Settings, UserCheck, WifiOff } from "lucide-react";
+import { Loader2, Settings, UserCheck, WifiOff } from "lucide-react";
 import { Avatar } from "@/components/protebe/Avatar";
 import { BottomNav, type TabId } from "@/components/protebe/BottomNav";
 import { Chat } from "@/components/protebe/Chat";
 import { Counter } from "@/components/protebe/Counter";
-import { AiIdeas } from "@/components/protebe/AiIdeas";
 import { KissSync } from "@/components/protebe/KissSync";
 import { Lock } from "@/components/protebe/Lock";
 import { Moments } from "@/components/protebe/Moments";
@@ -105,24 +104,24 @@ function App() {
   const settings = settingsQuery.data;
 
   return (
-    <main className="relative min-h-[100dvh] pb-24">
+    <main className="relative min-h-[100dvh] overflow-hidden pb-24">
       <div className="glow-top pointer-events-none fixed inset-0 -z-10" />
       <div className="glow-bottom pointer-events-none fixed inset-0 -z-10" />
 
       <OfflineBanner />
 
-      <div className="mx-auto w-full max-w-md px-4">
-        <header className="flex items-center justify-between py-4">
-          <div className="flex items-center gap-2">
-            <Heart className="h-5 w-5 fill-primary text-primary" />
-            <h1 className="font-serif text-xl">Pro Tebe</h1>
+      <div className="mx-auto w-full max-w-md px-5">
+        <header className="flex items-end justify-between pb-7 pt-10">
+          <div>
+            <h1 className="font-serif text-4xl italic leading-none">Pro Tebe</h1>
+            <p className="editorial-label mt-2">Jen pro náš vztah</p>
           </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setSettingsOpen(true)}
               aria-label="Nastavení"
-              className="rounded-full border border-border p-2 text-muted-foreground active:scale-95"
+              className="rounded-full border border-gold/20 bg-secondary/30 p-2.5 text-gold/75 active:scale-95"
             >
               <Settings className="h-4 w-4" />
             </button>
@@ -139,7 +138,7 @@ function App() {
             transition={{ duration: 0.22 }}
           >
             {tab === "home" && (
-              <div className="space-y-4">
+              <div className="space-y-5">
                 {settings ? (
                   <Counter
                     startDate={settings.start_date}
@@ -153,13 +152,6 @@ function App() {
                   partners={partners}
                   kisses={kissesQuery.data ?? []}
                   presence={presenceQuery.data ?? []}
-                />
-                <AiIdeas
-                  me={identity}
-                  onSaved={() => {
-                    refresh("events");
-                    refresh("wishes");
-                  }}
                 />
               </div>
             )}
@@ -246,7 +238,7 @@ function App() {
 
 function SkeletonCard() {
   return (
-    <div className="card-soft flex h-56 items-center justify-center rounded-3xl">
+    <div className="card-soft flex h-56 items-center justify-center rounded-2xl">
       <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
     </div>
   );
@@ -263,9 +255,9 @@ function IdentityPicker({
   return (
     <main className="relative flex min-h-[100dvh] items-center justify-center px-6">
       <div className="glow-top pointer-events-none fixed inset-0 -z-10" />
-      <div className="card-soft w-full max-w-sm rounded-3xl p-6 text-center">
-        <Heart className="mx-auto h-8 w-8 fill-primary text-primary" />
-        <h2 className="mt-3 font-serif text-2xl">Kdo drží tento telefon?</h2>
+      <div className="card-soft w-full max-w-sm rounded-2xl p-7 text-center">
+        <p className="editorial-label">Pro Tebe</p>
+        <h2 className="mt-3 font-serif text-3xl italic">Kdo drží tento telefon?</h2>
         <p className="mt-1 text-xs text-muted-foreground">
           Volbu můžeš kdykoliv změnit v záložce „My dva“.
         </p>
@@ -279,7 +271,7 @@ function IdentityPicker({
                 audio.haptic(50);
                 onChoose(id);
               }}
-              className={`flex w-full items-center justify-between rounded-2xl border p-3.5 text-left active:scale-95 ${
+              className={`flex w-full items-center justify-between rounded-xl border p-3.5 text-left active:scale-95 ${
                 id === "frantisek"
                   ? "border-him/40 bg-him/10"
                   : "border-her/40 bg-her/10"
