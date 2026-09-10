@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -151,34 +151,97 @@ const TABLES = [
   "wishes",
 ] as const;
 
+export type SyncStatus = "connecting" | "synced" | "offline" | "error";
+
 export function useRealtimeSync(enabled: boolean) {
   const queryClient = useQueryClient();
+  const [status, setStatus] = useState<SyncStatus>(() =>
+    typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "connecting",
+  );
+  const [connectionAttempt, setConnectionAttempt] = useState(0);
+
+  const refreshSharedData = useCallback(async () => {
+    await Promise.all(
+      TABLES.map((table) => queryClient.invalidateQueries({ queryKey: [table] })),
+    );
+  }, [queryClient]);
 
   useEffect(() => {
     if (!enabled) return;
+    let active = true;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    setStatus(navigator.onLine ? "connecting" : "offline");
 
-    const channel = supabase.channel("protebe-sync");
+    const channel = supabase.channel(`protebe-sync-${connectionAttempt}`);
 
     TABLES.forEach((table) => {
       channel.on(
         "postgres_changes",
         { event: "*", schema: "public", table },
         () => {
-          queryClient.invalidateQueries({ queryKey: [table] });
+          void queryClient.invalidateQueries({ queryKey: [table] });
         },
       );
     });
 
-    channel.subscribe((status) => {
-      if (status === 'SUBSCRIBED') {
-         TABLES.forEach(table => queryClient.invalidateQueries({ queryKey: [table] }));
+    channel.subscribe((channelStatus) => {
+      if (!active) return;
+      if (channelStatus === "SUBSCRIBED") {
+        setStatus("synced");
+        void refreshSharedData();
+        return;
+      }
+      if (channelStatus === "CHANNEL_ERROR" || channelStatus === "TIMED_OUT") {
+        setStatus(navigator.onLine ? "error" : "offline");
+        retryTimer = setTimeout(() => {
+          if (active && navigator.onLine) setConnectionAttempt((attempt) => attempt + 1);
+        }, 4000);
+        return;
+      }
+      if (channelStatus === "CLOSED") {
+        setStatus(navigator.onLine ? "connecting" : "offline");
       }
     });
 
     return () => {
+      active = false;
+      if (retryTimer) clearTimeout(retryTimer);
       supabase.removeChannel(channel);
     };
-  }, [enabled, queryClient]);
+  }, [connectionAttempt, enabled, queryClient, refreshSharedData]);
+
+  useEffect(() => {
+    if (!enabled) return;
+    const restore = () => {
+      if (!navigator.onLine) {
+        setStatus("offline");
+        return;
+      }
+      void refreshSharedData();
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") restore();
+    };
+    const onOnline = () => {
+      setStatus("connecting");
+      setConnectionAttempt((attempt) => attempt + 1);
+      void refreshSharedData();
+    };
+    const onOffline = () => setStatus("offline");
+
+    window.addEventListener("focus", restore);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener("focus", restore);
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [enabled, refreshSharedData]);
+
+  return status;
 }
 
 export function useSettings(enabled: boolean) {
@@ -550,6 +613,34 @@ export function useDeleteWish() {
     mutationFn: async (id: string) => {
       const { error } = await supabase.from("wishes").delete().eq("id", id);
       if (error) throw error;
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["wishes"] });
+    },
+  });
+}
+
+export function useAddEvent() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (event: Partial<CoupleEvent>) => {
+      const { data, error } = await supabase.from("events").insert(event).select().single();
+      if (error) throw error;
+      return data;
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["events"] });
+    },
+  });
+}
+
+export function useAddWish() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (wish: Partial<Wish>) => {
+      const { data, error } = await supabase.from("wishes").insert(wish).select().single();
+      if (error) throw error;
+      return data;
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["wishes"] });

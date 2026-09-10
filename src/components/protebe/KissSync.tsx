@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Heart, Sparkles, Hand } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import {
   OTHER,
   formatRelative,
   isOnline,
   notify,
+  useSendKiss,
   type Kiss,
   type PartnerId,
   type PartnerInfo,
@@ -15,7 +15,6 @@ import {
 import { audio } from "@/lib/sound";
 import { pushToPartner } from "@/lib/push";
 import { Avatar } from "./Avatar";
-
 
 const ACTIONS: { kind: string; label: string; icon: typeof Heart }[] = [
   { kind: "kiss", label: "Pusinka", icon: Heart },
@@ -39,7 +38,8 @@ export function KissSync({
   const online = isOnline(partnerPresence);
   const [hearts, setHearts] = useState<number[]>([]);
   const lastSeenId = useRef<string | null>(null);
-  const [sending, setSending] = useState(false);
+  
+  const sendKiss = useSendKiss();
 
   const latest = kisses[0];
 
@@ -60,20 +60,22 @@ export function KissSync({
   }, [latest, me, partners]);
 
   const send = async (kind: string) => {
-    setSending(true);
+    if (sendKiss.isPending) return;
     audio.haptic(35);
     audio.playHeartbeat();
     setHearts((h) => [...h, Date.now()]);
-    await supabase.from("kisses").insert({ author: me, kind });
-    pushToPartner(
-      me,
-      "Pro Tebe 💗",
-      `${partners[me].name} ti posílá ${labelFor(kind)}`,
-      "kiss",
-    );
-    setSending(false);
+    
+    sendKiss.mutate({ me, kind }, {
+      onSuccess: () => {
+        pushToPartner(
+          me,
+          "Pro Tebe 💗",
+          `${partners[me].name} ti posílá ${labelFor(kind)}`,
+          "kiss",
+        );
+      }
+    });
   };
-
 
   return (
     <section className="card-soft relative overflow-hidden rounded-2xl p-5">
@@ -130,7 +132,7 @@ export function KissSync({
           <button
             key={action.kind}
             type="button"
-            disabled={sending}
+            disabled={sendKiss.isPending}
             onClick={() => send(action.kind)}
             className="flex flex-col items-center gap-1.5 rounded-xl border border-border bg-secondary/35 py-4 text-xs text-foreground transition active:scale-95 disabled:opacity-60"
           >

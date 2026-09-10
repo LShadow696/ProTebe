@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "motion/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Loader2, Settings, UserCheck, WifiOff } from "lucide-react";
+import { CloudCheck, Loader2, RefreshCw, Settings, UserCheck, WifiOff } from "lucide-react";
 import { Avatar } from "@/components/protebe/Avatar";
 import { BottomNav, type TabId } from "@/components/protebe/BottomNav";
 import { Chat } from "@/components/protebe/Chat";
@@ -26,6 +26,7 @@ import {
   useSettings,
   useWishes,
   type PartnerId,
+  type SyncStatus,
 } from "@/lib/couple";
 import { audio } from "@/lib/sound";
 
@@ -77,7 +78,7 @@ function App() {
   const [tab, setTab] = useState<TabId>("home");
   const [settingsOpen, setSettingsOpen] = useState(false);
 
-  useRealtimeSync(true);
+  const syncStatus = useRealtimeSync(true);
   const settingsQuery = useSettings(true);
   const partners = usePartners(settingsQuery.data);
   const momentsQuery = useMoments(true);
@@ -114,7 +115,10 @@ function App() {
         <header className="flex items-end justify-between pb-7 pt-10">
           <div>
             <h1 className="font-serif text-4xl italic leading-none">Pro Tebe</h1>
-            <p className="editorial-label mt-2">Jen pro náš vztah</p>
+            <div className="mt-2 flex items-center gap-2">
+              <p className="editorial-label">Jen pro náš vztah</p>
+              <SyncIndicator status={syncStatus} />
+            </div>
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -300,7 +304,7 @@ function OfflineBanner() {
     typeof navigator !== "undefined" ? !navigator.onLine : false,
   );
 
-  useState(() => {
+  useEffect(() => {
     if (typeof window === "undefined") return;
     const on = () => setOffline(false);
     const off = () => setOffline(true);
@@ -317,5 +321,30 @@ function OfflineBanner() {
     <div className="sticky top-0 z-40 flex items-center justify-center gap-2 bg-destructive/90 py-2 text-xs text-destructive-foreground">
       <WifiOff className="h-3.5 w-3.5" /> Jsi offline — změny se pošlou po připojení
     </div>
+  );
+}
+
+function SyncIndicator({ status }: { status: SyncStatus }) {
+  const connected = status === "synced";
+  const offline = status === "offline";
+  const Icon = connected ? CloudCheck : offline ? WifiOff : RefreshCw;
+  const label = connected
+    ? "Synchronizováno"
+    : offline
+      ? "Bez připojení"
+      : status === "error"
+        ? "Obnovuji spojení"
+        : "Připojuji";
+
+  return (
+    <span
+      role="status"
+      className={`inline-flex items-center gap-1 text-[9px] font-medium uppercase tracking-wide ${
+        connected ? "text-emerald-400" : offline ? "text-destructive" : "text-gold"
+      }`}
+    >
+      <Icon className={`h-3 w-3 ${!connected && !offline ? "animate-spin" : ""}`} />
+      {label}
+    </span>
   );
 }
