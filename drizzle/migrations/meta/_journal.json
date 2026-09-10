@@ -36,6 +36,13 @@
       "when": 1789021468057,
       "tag": "0004_restrict_shared_data_to_couple_account",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1789023777513,
+      "tag": "0005_messages_reply_reaction_image",
+      "breakpoints": true
     }
   ]
 }
