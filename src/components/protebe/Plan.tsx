@@ -10,12 +10,18 @@ import {
   Sparkle,
   Trash2,
 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import { audio } from "@/lib/sound";
 import { pushToPartner } from "@/lib/push";
 import {
   countdownDays,
   downloadIcs,
+  formatRelative,
+  useToggleEvent,
+  useDeleteEvent,
+  useAddEvent,
+  useToggleWish,
+  useDeleteWish,
+  useAddWish,
   type CoupleEvent,
   type PartnerId,
   type PartnerInfo,
@@ -48,14 +54,12 @@ export function Plan({
   events,
   wishes,
   loading,
-  onChanged,
 }: {
   me: PartnerId;
   partners: Record<PartnerId, PartnerInfo>;
   events: CoupleEvent[];
   wishes: Wish[];
   loading?: boolean;
-  onChanged: () => void;
 }) {
   const [view, setView] = useState<"calendar" | "wishes">("calendar");
 
@@ -86,31 +90,27 @@ export function Plan({
         ))}
       </div>
 
-      {loading ? (
+      {loading && events.length === 0 && wishes.length === 0 ? (
         <div className="glass flex h-40 items-center justify-center rounded-3xl">
           <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
         </div>
       ) : view === "calendar" ? (
-        <Calendar me={me} partners={partners} events={events} onChanged={onChanged} />
+        <Calendar me={me} partners={partners} events={events} />
       ) : (
-        <Wishes me={me} partners={partners} wishes={wishes} onChanged={onChanged} />
+        <Wishes me={me} partners={partners} wishes={wishes} />
       )}
     </section>
   );
 }
 
-/* ---------------- kalendář ---------------- */
-
 function Calendar({
   me,
   partners,
   events,
-  onChanged,
 }: {
   me: PartnerId;
   partners: Record<PartnerId, PartnerInfo>;
   events: CoupleEvent[];
-  onChanged: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
@@ -120,8 +120,11 @@ function Calendar({
   const [kind, setKind] = useState("event");
   const [remind, setRemind] = useState(1440);
   const [notes, setNotes] = useState("");
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const toggleEvent = useToggleEvent();
+  const deleteEvent = useDeleteEvent();
+  const addEvent = useAddEvent();
 
   const { upcoming, past } = useMemo(() => {
     const now = Date.now() - 3600000;
@@ -138,14 +141,13 @@ function Calendar({
 
   const add = async () => {
     const text = title.trim();
-    if (!text) return;
-    setSaving(true);
+    if (!text || addEvent.isPending) return;
     setError(null);
     const startsAt = allDay
       ? new Date(`${date}T09:00:00`).toISOString()
       : new Date(`${date}T${time}:00`).toISOString();
 
-    const { error: insertError } = await supabase.from("events").insert({
+    addEvent.mutate({
       title: text,
       notes: notes.trim() || null,
       starts_at: startsAt,
@@ -153,30 +155,18 @@ function Calendar({
       kind,
       remind_minutes: remind,
       author: me,
+    }, {
+      onSuccess: () => {
+        audio.haptic(30);
+        pushToPartner(me, "Nová položka v kalendáři 📅", `${partners[me].name}: ${text}`, "event");
+        setTitle("");
+        setNotes("");
+        setOpen(false);
+      },
+      onError: () => {
+        setError("Uložení se nepovedlo, zkus to prosím znovu.");
+      }
     });
-    setSaving(false);
-    if (insertError) {
-      setError("Uložení se nepovedlo, zkus to prosím znovu.");
-      return;
-    }
-    audio.haptic(30);
-    pushToPartner(me, "Nová položka v kalendáři 📅", `${partners[me].name}: ${text}`, "event");
-    setTitle("");
-    setNotes("");
-    setOpen(false);
-    onChanged();
-  };
-
-  const toggleDone = async (event: CoupleEvent) => {
-    audio.haptic(20);
-    await supabase.from("events").update({ done: !event.done }).eq("id", event.id);
-    onChanged();
-  };
-
-  const remove = async (event: CoupleEvent) => {
-    audio.haptic(50);
-    await supabase.from("events").delete().eq("id", event.id);
-    onChanged();
   };
 
   return (
@@ -288,10 +278,10 @@ function Calendar({
               <button
                 type="button"
                 onClick={add}
-                disabled={saving || title.trim().length === 0}
+                disabled={addEvent.isPending || title.trim().length === 0}
                 className="flex w-full items-center justify-center gap-2 rounded-2xl bg-primary py-3 text-sm font-semibold text-primary-foreground active:scale-95 disabled:opacity-50"
               >
-                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                {addEvent.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
                 Uložit
               </button>
             </div>
@@ -314,8 +304,14 @@ function Calendar({
               key={event.id}
               event={event}
               author={partners[event.author].name}
-              onToggle={() => toggleDone(event)}
-              onDelete={() => remove(event)}
+              onToggle={() => {
+                audio.haptic(20);
+                toggleEvent.mutate(event);
+              }}
+              onDelete={() => {
+                audio.haptic(50);
+                deleteEvent.mutate(event.id);
+              }}
             />
           ))}
           {past.length > 0 && (
@@ -329,8 +325,14 @@ function Calendar({
               event={event}
               author={partners[event.author].name}
               dim
-              onToggle={() => toggleDone(event)}
-              onDelete={() => remove(event)}
+              onToggle={() => {
+                audio.haptic(20);
+                toggleEvent.mutate(event);
+              }}
+              onDelete={() => {
+                audio.haptic(50);
+                deleteEvent.mutate(event.id);
+              }}
             />
           ))}
         </div>
@@ -416,51 +418,35 @@ function countdownLabel(iso: string) {
   return `za ${days} dní`;
 }
 
-/* ---------------- přání ---------------- */
-
 function Wishes({
   me,
   partners,
   wishes,
-  onChanged,
 }: {
   me: PartnerId;
   partners: Record<PartnerId, PartnerInfo>;
   wishes: Wish[];
-  onChanged: () => void;
 }) {
   const [title, setTitle] = useState("");
-  const [saving, setSaving] = useState(false);
+  
+  const addWish = useAddWish();
+  const toggleWish = useToggleWish();
+  const deleteWish = useDeleteWish();
 
   const open = wishes.filter((w) => !w.done);
   const done = wishes.filter((w) => w.done);
 
   const add = async () => {
     const text = title.trim();
-    if (!text) return;
-    setSaving(true);
-    const { error } = await supabase.from("wishes").insert({ title: text, author: me });
-    setSaving(false);
-    if (error) return;
-    audio.haptic(25);
-    setTitle("");
-    pushToPartner(me, "Nové přání ✨", `${partners[me].name}: ${text}`, "wish");
-    onChanged();
-  };
-
-  const toggle = async (wish: Wish) => {
-    audio.haptic(20);
-    await supabase
-      .from("wishes")
-      .update({ done: !wish.done, done_at: wish.done ? null : new Date().toISOString() })
-      .eq("id", wish.id);
-    onChanged();
-  };
-
-  const remove = async (wish: Wish) => {
-    audio.haptic(50);
-    await supabase.from("wishes").delete().eq("id", wish.id);
-    onChanged();
+    if (!text || addWish.isPending) return;
+    
+    addWish.mutate({ title: text, author: me }, {
+      onSuccess: () => {
+        audio.haptic(25);
+        setTitle("");
+        pushToPartner(me, "Nové přání ✨", `${partners[me].name}: ${text}`, "wish");
+      }
+    });
   };
 
   return (
@@ -476,11 +462,11 @@ function Wishes({
         <button
           type="button"
           onClick={add}
-          disabled={saving || title.trim().length === 0}
+          disabled={addWish.isPending || title.trim().length === 0}
           aria-label="Přidat přání"
           className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground active:scale-95 disabled:opacity-50"
         >
-          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+          {addWish.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
         </button>
       </div>
 
@@ -502,28 +488,31 @@ function Wishes({
             >
               <button
                 type="button"
-                onClick={() => toggle(wish)}
-                aria-label="Splněno"
+                onClick={() => {
+                  audio.haptic(20);
+                  toggleWish.mutate(wish);
+                }}
                 className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border ${
-                  wish.done
-                    ? "border-primary bg-primary/20 text-primary"
-                    : "border-border text-muted-foreground"
+                  wish.done ? "border-primary bg-primary/20 text-primary" : "border-border text-muted-foreground"
                 }`}
               >
                 <Check className="h-4 w-4" />
               </button>
               <div className="min-w-0 flex-1">
-                <p className={`truncate text-sm ${wish.done ? "line-through" : ""}`}>
+                <p className={`truncate text-sm ${wish.done ? "line-through opacity-70" : ""}`}>
                   {wish.title}
                 </p>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="truncate text-[10px] text-muted-foreground">
                   {partners[wish.author].name}
+                  {wish.done_at ? ` · Splněno ${formatRelative(wish.done_at)}` : ""}
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => remove(wish)}
-                aria-label="Smazat"
+                onClick={() => {
+                  audio.haptic(50);
+                  deleteWish.mutate(wish.id);
+                }}
                 className="p-2 text-muted-foreground active:scale-90"
               >
                 <Trash2 className="h-4 w-4" />

@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
 export const COUPLE_EMAIL = "my@protebe.app";
@@ -33,14 +33,6 @@ export interface Moment {
   created_at: string;
 }
 
-export interface Note {
-  id: string;
-  author: PartnerId;
-  body: string;
-  read_at: string | null;
-  created_at: string;
-}
-
 export interface ChatMessage {
   id: string;
   author: PartnerId;
@@ -55,8 +47,6 @@ export interface Kiss {
   kind: string;
   created_at: string;
 }
-
-export type EventKind = "event" | "reminder" | "countdown";
 
 export interface CoupleEvent {
   id: string;
@@ -161,26 +151,97 @@ const TABLES = [
   "wishes",
 ] as const;
 
+export type SyncStatus = "connecting" | "synced" | "offline" | "error";
+
 export function useRealtimeSync(enabled: boolean) {
   const queryClient = useQueryClient();
+  const [status, setStatus] = useState<SyncStatus>(() =>
+    typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "connecting",
+  );
+  const [connectionAttempt, setConnectionAttempt] = useState(0);
+
+  const refreshSharedData = useCallback(async () => {
+    await Promise.all(
+      TABLES.map((table) => queryClient.invalidateQueries({ queryKey: [table] })),
+    );
+  }, [queryClient]);
 
   useEffect(() => {
     if (!enabled) return;
-    const channel = supabase.channel("protebe-sync");
+    let active = true;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    setStatus(navigator.onLine ? "connecting" : "offline");
+
+    const channel = supabase.channel(`protebe-sync-${connectionAttempt}`);
+
     TABLES.forEach((table) => {
       channel.on(
         "postgres_changes",
         { event: "*", schema: "public", table },
         () => {
-          queryClient.invalidateQueries({ queryKey: [table] });
+          void queryClient.invalidateQueries({ queryKey: [table] });
         },
       );
     });
-    channel.subscribe();
+
+    channel.subscribe((channelStatus) => {
+      if (!active) return;
+      if (channelStatus === "SUBSCRIBED") {
+        setStatus("synced");
+        void refreshSharedData();
+        return;
+      }
+      if (channelStatus === "CHANNEL_ERROR" || channelStatus === "TIMED_OUT") {
+        setStatus(navigator.onLine ? "error" : "offline");
+        retryTimer = setTimeout(() => {
+          if (active && navigator.onLine) setConnectionAttempt((attempt) => attempt + 1);
+        }, 4000);
+        return;
+      }
+      if (channelStatus === "CLOSED") {
+        setStatus(navigator.onLine ? "connecting" : "offline");
+      }
+    });
+
     return () => {
+      active = false;
+      if (retryTimer) clearTimeout(retryTimer);
       supabase.removeChannel(channel);
     };
-  }, [enabled, queryClient]);
+  }, [connectionAttempt, enabled, queryClient, refreshSharedData]);
+
+  useEffect(() => {
+    if (!enabled) return;
+    const restore = () => {
+      if (!navigator.onLine) {
+        setStatus("offline");
+        return;
+      }
+      void refreshSharedData();
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") restore();
+    };
+    const onOnline = () => {
+      setStatus("connecting");
+      setConnectionAttempt((attempt) => attempt + 1);
+      void refreshSharedData();
+    };
+    const onOffline = () => setStatus("offline");
+
+    window.addEventListener("focus", restore);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener("focus", restore);
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [enabled, refreshSharedData]);
+
+  return status;
 }
 
 export function useSettings(enabled: boolean) {
@@ -247,7 +308,6 @@ export function useMoments(enabled: boolean) {
   });
 }
 
-
 export function useMessages(enabled: boolean) {
   return useQuery({
     queryKey: ["messages"],
@@ -263,7 +323,6 @@ export function useMessages(enabled: boolean) {
     },
   });
 }
-
 
 export function useKisses(enabled: boolean) {
   return useQuery({
@@ -285,7 +344,7 @@ export function usePresence(enabled: boolean, me: PartnerId | null) {
   const query = useQuery({
     queryKey: ["presence"],
     enabled,
-    refetchInterval: enabled ? 20000 : false,
+    refetchInterval: enabled ? 30000 : false,
     queryFn: async (): Promise<Presence[]> => {
       const { data, error } = await supabase.from("presence").select("*");
       if (error) throw error;
@@ -296,20 +355,17 @@ export function usePresence(enabled: boolean, me: PartnerId | null) {
   useEffect(() => {
     if (!enabled || !me) return;
     const beat = () => {
-      supabase
-        .from("presence")
-        .upsert({ partner: me, last_seen: new Date().toISOString() })
-        .then(() => {});
+      supabase.from("presence").upsert({ partner: me, last_seen: new Date().toISOString() }).then(() => {});
     };
     beat();
-    const timer = setInterval(beat, 25000);
-    const onVisible = () => {
-      if (document.visibilityState === "visible") beat();
-    };
-    document.addEventListener("visibilitychange", onVisible);
+    const timer = setInterval(beat, 45000);
+    const onFocus = () => { if (document.visibilityState === "visible") beat(); };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onFocus);
     return () => {
       clearInterval(timer);
-      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onFocus);
     };
   }, [enabled, me]);
 
@@ -318,10 +374,8 @@ export function usePresence(enabled: boolean, me: PartnerId | null) {
 
 export function isOnline(row?: Presence) {
   if (!row) return false;
-  return Date.now() - new Date(row.last_seen).getTime() < 70000;
+  return Date.now() - new Date(row.last_seen).getTime() < 90000;
 }
-
-/* ---------------- signed photo urls ---------------- */
 
 export function useSignedUrls(paths: string[]) {
   const key = paths.join("|");
@@ -330,9 +384,7 @@ export function useSignedUrls(paths: string[]) {
     enabled: paths.length > 0,
     staleTime: 45 * 60 * 1000,
     queryFn: async (): Promise<Record<string, string>> => {
-      const { data, error } = await supabase.storage
-        .from(BUCKET)
-        .createSignedUrls(paths, 60 * 60);
+      const { data, error } = await supabase.storage.from(BUCKET).createSignedUrls(paths, 60 * 60);
       if (error) throw error;
       const map: Record<string, string> = {};
       (data ?? []).forEach((item) => {
@@ -343,17 +395,13 @@ export function useSignedUrls(paths: string[]) {
   });
 }
 
-/* ---------------- notifications ---------------- */
-
 export function notify(title: string, body: string) {
   if (typeof window === "undefined" || !("Notification" in window)) return;
   if (Notification.permission !== "granted") return;
   if (document.visibilityState === "visible") return;
   try {
     new Notification(title, { body, icon: "/icon-192.png" });
-  } catch {
-    /* ignore */
-  }
+  } catch { /* ignore */ }
 }
 
 export async function askNotificationPermission() {
@@ -361,8 +409,6 @@ export async function askNotificationPermission() {
   if (Notification.permission === "granted") return "granted";
   return await Notification.requestPermission();
 }
-
-/* ---------------- misc ---------------- */
 
 export function formatRelative(iso: string) {
   const diff = Date.now() - new Date(iso).getTime();
@@ -374,23 +420,15 @@ export function formatRelative(iso: string) {
   const days = Math.floor(hours / 24);
   if (days === 1) return "včera";
   if (days < 7) return `${days} dny`;
-  return new Date(iso).toLocaleDateString("cs-CZ", {
-    day: "numeric",
-    month: "long",
-  });
+  return new Date(iso).toLocaleDateString("cs-CZ", { day: "numeric", month: "long" });
 }
-
-/* ---------------- kalendář a přání ---------------- */
 
 export function useEvents(enabled: boolean) {
   return useQuery({
     queryKey: ["events"],
     enabled,
     queryFn: async (): Promise<CoupleEvent[]> => {
-      const { data, error } = await supabase
-        .from("events")
-        .select("*")
-        .order("starts_at", { ascending: true });
+      const { data, error } = await supabase.from("events").select("*").order("starts_at", { ascending: true });
       if (error) throw error;
       return (data ?? []) as unknown as CoupleEvent[];
     },
@@ -402,59 +440,34 @@ export function useWishes(enabled: boolean) {
     queryKey: ["wishes"],
     enabled,
     queryFn: async (): Promise<Wish[]> => {
-      const { data, error } = await supabase
-        .from("wishes")
-        .select("*")
-        .order("created_at", { ascending: false });
+      const { data, error } = await supabase.from("wishes").select("*").order("created_at", { ascending: false });
       if (error) throw error;
       return (data ?? []) as unknown as Wish[];
     },
   });
 }
 
-/** Odpočet do dalšího nadcházejícího dne. */
 export function countdownDays(iso: string) {
   const diff = new Date(iso).getTime() - Date.now();
   return Math.ceil(diff / 86400000);
 }
 
-/** Vytvoří .ics soubor, který si telefon přidá do svého kalendáře. */
 export function downloadIcs(event: CoupleEvent) {
   const start = new Date(event.starts_at);
   const end = new Date(start.getTime() + 60 * 60 * 1000);
   const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
-  const day = (d: Date) =>
-    `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
-  const esc = (s: string) => s.replace(/([,;\\])/g, "\\$1").replace(/\n/g, "\\n");
-
+  const day = (d: Date) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+  const esc = (s: string) => s.replace(/([,;\\])/g, "\\").replace(/\n/g, "\\n");
   const when = event.all_day
     ? [`DTSTART;VALUE=DATE:${day(start)}`, `DTEND;VALUE=DATE:${day(new Date(start.getTime() + 86400000))}`]
     : [`DTSTART:${stamp(start)}`, `DTEND:${stamp(end)}`];
-
   const lines = [
-    "BEGIN:VCALENDAR",
-    "VERSION:2.0",
-    "PRODID:-//Pro Tebe//CS",
-    "CALSCALE:GREGORIAN",
-    "BEGIN:VEVENT",
-    `UID:${event.id}@protebe`,
-    `DTSTAMP:${stamp(new Date())}`,
-    ...when,
-    `SUMMARY:${esc(event.title)}`,
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Pro Tebe//CS", "CALSCALE:GREGORIAN", "BEGIN:VEVENT",
+    `UID:${event.id}@protebe`, `DTSTAMP:${stamp(new Date())}`, ...when, `SUMMARY:${esc(event.title)}`,
     ...(event.notes ? [`DESCRIPTION:${esc(event.notes)}`] : []),
-    ...(event.remind_minutes >= 0
-      ? [
-          "BEGIN:VALARM",
-          `TRIGGER:-PT${Math.max(event.remind_minutes, 1)}M`,
-          "ACTION:DISPLAY",
-          `DESCRIPTION:${esc(event.title)}`,
-          "END:VALARM",
-        ]
-      : []),
-    "END:VEVENT",
-    "END:VCALENDAR",
+    ...(event.remind_minutes >= 0 ? ["BEGIN:VALARM", `TRIGGER:-PT${Math.max(event.remind_minutes, 1)}M`, "ACTION:DISPLAY", `DESCRIPTION:${esc(event.title)}`, "END:VALARM"] : []),
+    "END:VEVENT", "END:VCALENDAR",
   ];
-
   const blob = new Blob([lines.join("\r\n")], { type: "text/calendar;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -464,4 +477,173 @@ export function downloadIcs(event: CoupleEvent) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+/* ---------------- Mutations ---------------- */
+
+export function useSendMessage() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ me, body }: { me: PartnerId, body: string }) => {
+      const { data, error } = await supabase.from("messages").insert({ author: me, body }).select().single();
+      if (error) throw error;
+      return data;
+    },
+    onMutate: async (newMsg) => {
+      await queryClient.cancelQueries({ queryKey: ["messages"] });
+      const previous = queryClient.getQueryData<ChatMessage[]>(["messages"]);
+      queryClient.setQueryData(["messages"], (old: ChatMessage[] = []) => [
+        ...old,
+        { id: "temp-" + Date.now(), author: newMsg.me, body: newMsg.body, created_at: new Date().toISOString(), read_at: null }
+      ]);
+      return { previous };
+    },
+    onError: (err, newMsg, context) => {
+      queryClient.setQueryData(["messages"], context?.previous);
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["messages"] });
+    },
+  });
+}
+
+export function useMarkMessagesRead() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ me, ids }: { me: PartnerId, ids: string[] }) => {
+      const { error } = await supabase.from("messages").update({ read_at: new Date().toISOString() }).in("id", ids);
+      if (error) throw error;
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["messages"] });
+    },
+  });
+}
+
+export function useSendKiss() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ me, kind }: { me: PartnerId, kind: string }) => {
+      const { data, error } = await supabase.from("kisses").insert({ author: me, kind }).select().single();
+      if (error) throw error;
+      return data;
+    },
+    onMutate: async (newKiss) => {
+      await queryClient.cancelQueries({ queryKey: ["kisses"] });
+      const previous = queryClient.getQueryData<Kiss[]>(["kisses"]);
+      queryClient.setQueryData(["kisses"], (old: Kiss[] = []) => [
+        { id: "temp-" + Date.now(), author: newKiss.me, kind: newKiss.kind, created_at: new Date().toISOString() },
+        ...(old || []).slice(0, 29)
+      ]);
+      return { previous };
+    },
+    onError: (err, newKiss, context) => {
+      queryClient.setQueryData(["kisses"], context?.previous);
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["kisses"] });
+    },
+  });
+}
+
+export function useToggleEvent() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (event: CoupleEvent) => {
+      const { error } = await supabase.from("events").update({ done: !event.done }).eq("id", event.id);
+      if (error) throw error;
+    },
+    onMutate: async (updated) => {
+      await queryClient.cancelQueries({ queryKey: ["events"] });
+      const previous = queryClient.getQueryData<CoupleEvent[]>(["events"]);
+      queryClient.setQueryData(["events"], (old: CoupleEvent[] = []) =>
+        old.map(e => e.id === updated.id ? { ...e, done: !e.done } : e)
+      );
+      return { previous };
+    },
+    onError: (err, updated, context) => {
+      queryClient.setQueryData(["events"], context?.previous);
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["events"] });
+    },
+  });
+}
+
+export function useDeleteEvent() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("events").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["events"] });
+    },
+  });
+}
+
+export function useToggleWish() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (wish: Wish) => {
+      const { error } = await supabase.from("wishes").update({ done: !wish.done, done_at: wish.done ? null : new Date().toISOString() }).eq("id", wish.id);
+      if (error) throw error;
+    },
+    onMutate: async (updated) => {
+      await queryClient.cancelQueries({ queryKey: ["wishes"] });
+      const previous = queryClient.getQueryData<Wish[]>(["wishes"]);
+      queryClient.setQueryData(["wishes"], (old: Wish[] = []) =>
+        old.map(w => w.id === updated.id ? { ...w, done: !w.done, done_at: w.done ? null : new Date().toISOString() } : w)
+      );
+      return { previous };
+    },
+    onError: (err, updated, context) => {
+      queryClient.setQueryData(["wishes"], context?.previous);
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["wishes"] });
+    },
+  });
+}
+
+export function useDeleteWish() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("wishes").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["wishes"] });
+    },
+  });
+}
+
+export function useAddEvent() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (event: Pick<CoupleEvent, "title" | "notes" | "starts_at" | "all_day" | "kind" | "remind_minutes" | "author">) => {
+      const { data, error } = await supabase.from("events").insert(event).select().single();
+      if (error) throw error;
+      return data;
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["events"] });
+    },
+  });
+}
+
+export function useAddWish() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (wish: Pick<Wish, "title" | "author">) => {
+      const { data, error } = await supabase.from("wishes").insert(wish).select().single();
+      if (error) throw error;
+      return data;
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["wishes"] });
+    },
+  });
 }
