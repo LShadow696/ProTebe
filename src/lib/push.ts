@@ -3,9 +3,40 @@ import { supabase } from "@/integrations/supabase/client";
 import { sendPush } from "@/lib/push.functions";
 import { OTHER, type PartnerId } from "@/lib/couple";
 
-/** Public VAPID key — safe to ship to the browser. */
+/** Fallback public VAPID key (must match the server key). */
 export const VAPID_PUBLIC_KEY =
-  "BHhbd7KHT7-OKCMJwqTOelVnU2fiNx748mVms1CkcK__kV3J3wsJY9SUCo--Dxo8W6tcb4LwJv9viCnUGyuCPo8";
+  "BE1cHi-sRJ1v_XeVui_ANVFuyAeR_aa3zV_q3XIjzed2iEO7yCwGp4g2RUAnJLx1pVztjUGZr6L-SmTkJUxHDmg";
+
+/** Always subscribe with the key the server actually signs with. */
+async function serverVapidKey(): Promise<string> {
+  try {
+    const res = await fetch("/api/public/vapid-key");
+    const json = (await res.json()) as { key?: string };
+    return json.key && json.key.length > 20 ? json.key : VAPID_PUBLIC_KEY;
+  } catch {
+    return VAPID_PUBLIC_KEY;
+  }
+}
+
+function bytesToBase64Url(buffer: ArrayBuffer) {
+  const bytes = new Uint8Array(buffer);
+  let binary = "";
+  bytes.forEach((b) => {
+    binary += String.fromCharCode(b);
+  });
+  return window
+    .btoa(binary)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+}
+
+/** True when the existing subscription was created with a different VAPID key. */
+function subscriptionKeyMismatch(sub: PushSubscription, key: string) {
+  const applied = sub.options?.applicationServerKey;
+  if (!applied) return false;
+  return bytesToBase64Url(applied) !== key;
+}
 
 export type PushState =
   | "unsupported"
@@ -107,12 +138,22 @@ export function usePushNotifications(me: PartnerId | null) {
 
       const reg = await getRegistration();
       await navigator.serviceWorker.ready;
-      const sub =
-        (await reg.pushManager.getSubscription()) ??
-        (await reg.pushManager.subscribe({
+      const key = await serverVapidKey();
+
+      let sub = await reg.pushManager.getSubscription();
+      if (sub && subscriptionKeyMismatch(sub, key)) {
+        // Subscription belongs to an old key — the server could never deliver to it.
+        const oldEndpoint = sub.endpoint;
+        await sub.unsubscribe().catch(() => undefined);
+        await supabase.from("push_subscriptions").delete().eq("endpoint", oldEndpoint);
+        sub = null;
+      }
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
           userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
-        }));
+          applicationServerKey: urlBase64ToUint8Array(key),
+        });
+      }
 
       const {
         data: { user },
@@ -147,6 +188,26 @@ export function usePushNotifications(me: PartnerId | null) {
     }
     setState("off");
   }, []);
+
+  // Silently re-subscribe when the stored subscription uses an outdated key.
+  useEffect(() => {
+    if (!me || state !== "on") return;
+    let active = true;
+    (async () => {
+      try {
+        const reg = await navigator.serviceWorker.getRegistration("/");
+        const sub = await reg?.pushManager.getSubscription();
+        if (!sub || !active) return;
+        const key = await serverVapidKey();
+        if (subscriptionKeyMismatch(sub, key) && active) await enable();
+      } catch {
+        /* ignore */
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [me, state, enable]);
 
   return { state, enable, disable };
 }

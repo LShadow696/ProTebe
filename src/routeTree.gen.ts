@@ -10,11 +10,17 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiPublicVapidKeyRouteImport } from './routes/api/public/vapid-key'
 import { Route as ApiPublicCronEventRemindersRouteImport } from './routes/api/public/cron/event-reminders'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicVapidKeyRoute = ApiPublicVapidKeyRouteImport.update({
+  id: '/api/public/vapid-key',
+  path: '/api/public/vapid-key',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicCronEventRemindersRoute =
@@ -26,27 +32,35 @@ const ApiPublicCronEventRemindersRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/api/public/vapid-key': typeof ApiPublicVapidKeyRoute
   '/api/public/cron/event-reminders': typeof ApiPublicCronEventRemindersRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/api/public/vapid-key': typeof ApiPublicVapidKeyRoute
   '/api/public/cron/event-reminders': typeof ApiPublicCronEventRemindersRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/api/public/vapid-key': typeof ApiPublicVapidKeyRoute
   '/api/public/cron/event-reminders': typeof ApiPublicCronEventRemindersRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/public/cron/event-reminders'
+  fullPaths: '/' | '/api/public/vapid-key' | '/api/public/cron/event-reminders'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/public/cron/event-reminders'
-  id: '__root__' | '/' | '/api/public/cron/event-reminders'
+  to: '/' | '/api/public/vapid-key' | '/api/public/cron/event-reminders'
+  id:
+    | '__root__'
+    | '/'
+    | '/api/public/vapid-key'
+    | '/api/public/cron/event-reminders'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ApiPublicVapidKeyRoute: typeof ApiPublicVapidKeyRoute
   ApiPublicCronEventRemindersRoute: typeof ApiPublicCronEventRemindersRoute
 }
 
@@ -57,6 +71,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/vapid-key': {
+      id: '/api/public/vapid-key'
+      path: '/api/public/vapid-key'
+      fullPath: '/api/public/vapid-key'
+      preLoaderRoute: typeof ApiPublicVapidKeyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/cron/event-reminders': {
@@ -71,6 +92,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ApiPublicVapidKeyRoute: ApiPublicVapidKeyRoute,
   ApiPublicCronEventRemindersRoute: ApiPublicCronEventRemindersRoute,
 }
 export const routeTree = rootRouteImport
