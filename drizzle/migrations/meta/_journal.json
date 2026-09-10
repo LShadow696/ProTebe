@@ -29,6 +29,13 @@
       "when": 1789016040095,
       "tag": "0003_add_moment_location",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1789021468057,
+      "tag": "0004_restrict_shared_data_to_couple_account",
+      "breakpoints": true
     }
   ]
 }
