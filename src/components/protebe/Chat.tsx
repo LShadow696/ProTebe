@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, CheckCheck, Loader2, SendHorizonal } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import { audio } from "@/lib/sound";
 import {
   formatRelative,
   notify,
+  useSendMessage,
+  useMarkMessagesRead,
   type ChatMessage,
   type PartnerId,
   type PartnerInfo,
@@ -13,24 +14,23 @@ import {
 import { pushToPartner } from "@/lib/push";
 import { Avatar } from "./Avatar";
 
-/** Živý chat mezi oběma partnery, uložený ve společné databázi. */
 export function Chat({
   me,
   partners,
   messages,
   loading,
-  onChanged,
 }: {
   me: PartnerId;
   partners: Record<PartnerId, PartnerInfo>;
   messages: ChatMessage[];
   loading?: boolean;
-  onChanged: () => void;
 }) {
   const [body, setBody] = useState("");
-  const [sending, setSending] = useState(false);
   const bottom = useRef<HTMLDivElement>(null);
   const lastId = useRef<string | null>(null);
+  
+  const sendMessage = useSendMessage();
+  const markRead = useMarkMessagesRead();
 
   const newest = messages[messages.length - 1];
 
@@ -52,38 +52,30 @@ export function Chat({
     notify(`Zpráva od ${partners[newest.author].name} 💬`, newest.body);
   }, [newest, me, partners]);
 
-  // označit zprávy od partnera jako přečtené
   useEffect(() => {
-    const unread = messages.filter((m) => m.author !== me && !m.read_at);
+    const unread = messages.filter((m) => m.author !== me && !m.read_at && !m.id.startsWith('temp-'));
     if (unread.length === 0) return;
-    void supabase
-      .from("messages")
-      .update({ read_at: new Date().toISOString() })
-      .in(
-        "id",
-        unread.map((m) => m.id),
-      )
-      .then(() => onChanged());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [messages, me]);
+    markRead.mutate({ me, ids: unread.map((m) => m.id) });
+  }, [messages, me, markRead]);
 
   const send = async () => {
     const text = body.trim();
-    if (!text) return;
-    setSending(true);
-    audio.haptic(30);
-    const { error } = await supabase.from("messages").insert({ author: me, body: text });
-    setSending(false);
-    if (error) return;
+    if (!text || sendMessage.isPending) return;
+    
     setBody("");
-    pushToPartner(me, `Zpráva od ${partners[me].name} 💬`, text, "chat");
-    onChanged();
+    audio.haptic(30);
+    
+    sendMessage.mutate({ me, body: text }, {
+      onSuccess: () => {
+        pushToPartner(me, `Zpráva od ${partners[me].name} 💬`, text, "chat");
+      }
+    });
   };
 
   return (
     <section className="flex flex-col gap-3">
       <div className="card-soft min-h-[50vh] rounded-2xl p-3">
-        {loading ? (
+        {loading && messages.length === 0 ? (
           <div className="flex h-40 items-center justify-center">
             <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
           </div>
@@ -96,6 +88,7 @@ export function Chat({
             <AnimatePresence initial={false}>
               {messages.map((msg) => {
                 const mine = msg.author === me;
+                const isTemp = msg.id.startsWith('temp-');
                 return (
                   <motion.div
                     key={msg.id}
@@ -110,12 +103,12 @@ export function Chat({
                         mine
                           ? "bg-primary/90 text-primary-foreground"
                           : "bg-secondary/70 text-foreground"
-                      }`}
+                      } ${isTemp ? "opacity-70" : ""}`}
                     >
                       <p className="whitespace-pre-wrap break-words">{msg.body}</p>
                       <span className="mt-1 flex items-center justify-end gap-1 text-[10px] opacity-70">
                         {formatRelative(msg.created_at)}
-                        {mine &&
+                        {mine && !isTemp &&
                           (msg.read_at ? (
                             <CheckCheck className="h-3 w-3" />
                           ) : (
@@ -149,11 +142,11 @@ export function Chat({
         <button
           type="button"
           onClick={send}
-          disabled={sending || body.trim().length === 0}
+          disabled={sendMessage.isPending || body.trim().length === 0}
           aria-label="Poslat zprávu"
           className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground active:scale-95 disabled:opacity-50"
         >
-          {sending ? (
+          {sendMessage.isPending ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
             <SendHorizonal className="h-4 w-4" />
