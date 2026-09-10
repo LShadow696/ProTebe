@@ -374,6 +374,7 @@ function EventRow({
         <p className="truncate text-[11px] text-muted-foreground">
           {formatWhen(event)} · {author}
           {event.notes ? ` · ${event.notes}` : ""}
+          {remindLabel(event.remind_minutes) ? ` · 🔔 ${remindLabel(event.remind_minutes)}` : ""}
         </p>
       </div>
       <button
