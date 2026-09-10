@@ -15,6 +15,13 @@
       "when": 1788995560632,
       "tag": "0001_create_messages",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1788998100752,
+      "tag": "0002_create_events_and_wishes",
+      "breakpoints": true
     }
   ]
 }

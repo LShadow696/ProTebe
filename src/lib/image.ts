@@ -1,5 +1,25 @@
 // Client-side image compression so photos sync fast on mobile data.
 
+/** Načte obrázek z URL a udělá z něj malý data URL (pro AI popisek). */
+export async function urlToSmallDataUrl(url: string, maxSide = 640): Promise<string> {
+  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const el = new Image();
+    el.crossOrigin = "anonymous";
+    el.onload = () => resolve(el);
+    el.onerror = reject;
+    el.src = url;
+  });
+
+  const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(img.width * scale);
+  canvas.height = Math.round(img.height * scale);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Fotku nelze zpracovat.");
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", 0.8);
+}
+
 export async function compressImage(
   file: File,
   maxSide = 1600,

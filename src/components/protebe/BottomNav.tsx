@@ -1,12 +1,13 @@
-import { Heart, Image, MessageCircleHeart, Users } from "lucide-react";
+import { CalendarHeart, Heart, Image, MessageCircleHeart, Users } from "lucide-react";
 import { audio } from "@/lib/sound";
 
-export type TabId = "home" | "moments" | "chat" | "us";
+export type TabId = "home" | "moments" | "chat" | "plan" | "us";
 
 const TABS: { id: TabId; label: string; icon: typeof Heart }[] = [
   { id: "home", label: "Domů", icon: Heart },
   { id: "moments", label: "Momenty", icon: Image },
   { id: "chat", label: "Vzkazy", icon: MessageCircleHeart },
+  { id: "plan", label: "Plán", icon: CalendarHeart },
   { id: "us", label: "My dva", icon: Users },
 ];
 
@@ -20,7 +21,7 @@ export function BottomNav({
   unread?: number;
 }) {
   return (
-    <nav className="safe-bottom fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-background/85 backdrop-blur-xl">
+    <nav className="safe-bottom fixed bottom-0 left-0 right-0 z-40 border-t border-white/10 bg-background/55 backdrop-blur-2xl">
       <div className="mx-auto flex max-w-md items-stretch">
         {TABS.map((tab) => {
           const isActive = active === tab.id;
@@ -32,7 +33,7 @@ export function BottomNav({
                 audio.haptic(15);
                 onChange(tab.id);
               }}
-              className={`relative flex flex-1 flex-col items-center gap-1 py-3 text-[11px] transition-colors ${
+              className={`relative flex flex-1 flex-col items-center gap-1 py-3 text-[10px] transition-colors ${
                 isActive ? "text-primary" : "text-muted-foreground"
               }`}
             >

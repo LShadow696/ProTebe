@@ -7,13 +7,16 @@ import { Avatar } from "@/components/protebe/Avatar";
 import { BottomNav, type TabId } from "@/components/protebe/BottomNav";
 import { Chat } from "@/components/protebe/Chat";
 import { Counter } from "@/components/protebe/Counter";
+import { DateIdeas } from "@/components/protebe/DateIdeas";
 import { KissSync } from "@/components/protebe/KissSync";
 import { Lock } from "@/components/protebe/Lock";
 import { Moments } from "@/components/protebe/Moments";
+import { Plan } from "@/components/protebe/Plan";
 import { Profile } from "@/components/protebe/Profile";
 import { SettingsModal } from "@/components/protebe/SettingsModal";
 import {
   useCoupleSession,
+  useEvents,
   useIdentity,
   useKisses,
   useMessages,
@@ -22,6 +25,7 @@ import {
   usePresence,
   useRealtimeSync,
   useSettings,
+  useWishes,
   type PartnerId,
 } from "@/lib/couple";
 import { audio } from "@/lib/sound";
@@ -81,6 +85,8 @@ function App() {
   const messagesQuery = useMessages(true);
   const kissesQuery = useKisses(true);
   const presenceQuery = usePresence(true, identity);
+  const eventsQuery = useEvents(true);
+  const wishesQuery = useWishes(true);
 
   const refresh = (key: string) => queryClient.invalidateQueries({ queryKey: [key] });
 
@@ -148,6 +154,7 @@ function App() {
                   kisses={kissesQuery.data ?? []}
                   presence={presenceQuery.data ?? []}
                 />
+                <DateIdeas me={identity} onSaved={() => refresh("events")} />
               </div>
             )}
 
@@ -170,6 +177,20 @@ function App() {
               />
             )}
 
+
+            {tab === "plan" && (
+              <Plan
+                me={identity}
+                partners={partners}
+                events={eventsQuery.data ?? []}
+                wishes={wishesQuery.data ?? []}
+                loading={eventsQuery.isLoading || wishesQuery.isLoading}
+                onChanged={() => {
+                  refresh("events");
+                  refresh("wishes");
+                }}
+              />
+            )}
 
             {tab === "us" && (
               <Profile

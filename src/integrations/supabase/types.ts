@@ -38,6 +38,42 @@ export type Database = {
         }
         Relationships: []
       }
+      events: {
+        Row: {
+          all_day: boolean
+          author: string
+          created_at: string
+          done: boolean
+          id: string
+          kind: string
+          notes: string | null
+          starts_at: string
+          title: string
+        }
+        Insert: {
+          all_day?: boolean
+          author: string
+          created_at?: string
+          done?: boolean
+          id?: string
+          kind?: string
+          notes?: string | null
+          starts_at: string
+          title: string
+        }
+        Update: {
+          all_day?: boolean
+          author?: string
+          created_at?: string
+          done?: boolean
+          id?: string
+          kind?: string
+          notes?: string | null
+          starts_at?: string
+          title?: string
+        }
+        Relationships: []
+      }
       kisses: {
         Row: {
           author: string
@@ -170,6 +206,36 @@ export type Database = {
           endpoint?: string
           p256dh?: string
           partner?: string
+        }
+        Relationships: []
+      }
+      wishes: {
+        Row: {
+          author: string
+          created_at: string
+          done: boolean
+          done_at: string | null
+          id: string
+          note: string | null
+          title: string
+        }
+        Insert: {
+          author: string
+          created_at?: string
+          done?: boolean
+          done_at?: string | null
+          id?: string
+          note?: string | null
+          title: string
+        }
+        Update: {
+          author?: string
+          created_at?: string
+          done?: boolean
+          done_at?: string | null
+          id?: string
+          note?: string | null
+          title?: string
         }
         Relationships: []
       }

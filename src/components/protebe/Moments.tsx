@@ -1,8 +1,10 @@
 import { useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Camera, Heart, ImagePlus, Loader2, Trash2, X } from "lucide-react";
+import { Camera, Heart, ImagePlus, Loader2, Trash2, Wand2, X } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
-import { compressImage } from "@/lib/image";
+import { compressImage, urlToSmallDataUrl } from "@/lib/image";
+import { photoCaption } from "@/lib/ai.functions";
 import { audio } from "@/lib/sound";
 import { pushToPartner } from "@/lib/push";
 
@@ -234,6 +236,26 @@ function Fullscreen({
 }) {
   const [caption, setCaption] = useState(moment.caption ?? "");
   const [confirm, setConfirm] = useState(false);
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const askCaption = useServerFn(photoCaption);
+
+  const suggestCaption = async () => {
+    if (!url) return;
+    setAiBusy(true);
+    setAiError(null);
+    audio.haptic(20);
+    try {
+      const small = await urlToSmallDataUrl(url);
+      const result = await askCaption({ data: { imageUrl: small } });
+      setCaption(result.caption);
+      onSaveCaption(result.caption);
+    } catch (e) {
+      setAiError(e instanceof Error ? e.message : "Popisek se nepodařilo vymyslet.");
+    } finally {
+      setAiBusy(false);
+    }
+  };
 
   return (
     <motion.div
@@ -270,13 +292,29 @@ function Fullscreen({
       </motion.div>
 
       <div className="safe-bottom space-y-3 p-4">
-        <input
-          value={caption}
-          onChange={(e) => setCaption(e.target.value)}
-          onBlur={() => caption !== (moment.caption ?? "") && onSaveCaption(caption)}
-          placeholder="Přidat popisek…"
-          className="w-full rounded-2xl border border-input bg-secondary/60 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-ring"
-        />
+        <div className="flex gap-2">
+          <input
+            value={caption}
+            onChange={(e) => setCaption(e.target.value)}
+            onBlur={() => caption !== (moment.caption ?? "") && onSaveCaption(caption)}
+            placeholder="Přidat popisek…"
+            className="glass flex-1 rounded-2xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-ring"
+          />
+          <button
+            type="button"
+            onClick={suggestCaption}
+            disabled={aiBusy || !url}
+            aria-label="Vymyslet popisek"
+            className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground active:scale-95 disabled:opacity-60"
+          >
+            {aiBusy ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Wand2 className="h-4 w-4" />
+            )}
+          </button>
+        </div>
+        {aiError && <p className="text-xs text-destructive">{aiError}</p>}
         <div className="flex gap-2">
           <button
             type="button"
