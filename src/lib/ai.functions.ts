@@ -39,42 +39,6 @@ async function callGateway(messages: { role: string; content: string | ChatConte
   return content;
 }
 
-/** Nápady na rande pro nás dva. */
-export const dateIdeas = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((input: { mood?: string | undefined }) => ({
-    mood: input?.mood ? String(input.mood).slice(0, 120) : "",
-  }))
-  .handler(async ({ data }) => {
-    const today = new Date().toLocaleDateString("cs-CZ", {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-    });
-    const text = await callGateway([
-      {
-        role: "system",
-        content:
-          "Jsi romantický pomocník pro pár František (Fanda) a Michaela (Míša) z Česka. " +
-          "Odpovídej výhradně česky, hřejivě a konkrétně. Vrať přesně 3 nápady na rande. " +
-          "Každý nápad na jednom řádku ve formátu: název — jedna krátká věta proč. " +
-          "Žádné číslování, žádné nadpisy, žádné odrážky.",
-      },
-      {
-        role: "user",
-        content: `Dnes je ${today}.${data.mood ? ` Nálada nebo přání: ${data.mood}.` : ""} Dej nám 3 nápady na rande.`,
-      },
-    ]);
-
-    const ideas = text
-      .split("\n")
-      .map((line) => line.replace(/^\s*[-*\d.)]+\s*/, "").trim())
-      .filter((line) => line.length > 3)
-      .slice(0, 3);
-
-    return { ideas };
-  });
-
 export interface TextIdea {
   title: string;
   why: string;
