@@ -28,6 +28,20 @@ const KINDS: { id: string; label: string }[] = [
   { id: "countdown", label: "Odpočet" },
 ];
 
+const REMIND_OPTIONS: { value: number; label: string }[] = [
+  { value: -1, label: "Bez připomínky" },
+  { value: 0, label: "V čas události" },
+  { value: 60, label: "Hodinu předem" },
+  { value: 180, label: "3 hodiny předem" },
+  { value: 1440, label: "Den předem" },
+  { value: 10080, label: "Týden předem" },
+];
+
+export function remindLabel(minutes: number): string | null {
+  if (minutes < 0) return null;
+  return REMIND_OPTIONS.find((o) => o.value === minutes)?.label ?? null;
+}
+
 export function Plan({
   me,
   partners,
