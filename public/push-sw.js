@@ -35,6 +35,13 @@ self.addEventListener("notificationclick", (event) => {
       });
       for (const client of clientList) {
         if ("focus" in client) {
+          if ("navigate" in client) {
+            try {
+              await client.navigate(target);
+            } catch {
+              /* ignore */
+            }
+          }
           await client.focus();
           return;
         }
