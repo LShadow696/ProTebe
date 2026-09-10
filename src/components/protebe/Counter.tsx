@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { Award, Edit3, Heart, Sparkles } from "lucide-react";
+import { Award, Edit3 } from "lucide-react";
 
 export function Counter({
   startDate,
@@ -53,18 +53,17 @@ export function Counter({
   });
 
   return (
-    <section className="card-soft relative overflow-hidden rounded-3xl p-6 text-center">
+    <section className="card-soft relative overflow-hidden rounded-2xl p-6 text-left">
       <button
         type="button"
         onClick={onEdit}
         aria-label="Upravit datum a jména"
-        className="absolute right-3 top-3 rounded-full border border-border p-2 text-muted-foreground active:scale-95"
+        className="absolute right-4 top-4 rounded-full border border-gold/20 p-2 text-gold/70 active:scale-95"
       >
         <Edit3 className="h-4 w-4" />
       </button>
 
-      <div className="flex items-center justify-center gap-2 text-xs tracking-[0.25em] text-muted-foreground uppercase">
-        <Sparkles className="h-3.5 w-3.5 text-gold" />
+      <div className="editorial-label">
         {future ? "Odpočet do" : "Spolu už"}
       </div>
 
@@ -72,10 +71,10 @@ export function Counter({
         key={days}
         initial={{ scale: 0.96, opacity: 0.6 }}
         animate={{ scale: 1, opacity: 1 }}
-        className="mt-3"
+        className="mt-3 flex items-end gap-3"
       >
-        <p className="text-gold-shimmer font-serif text-6xl leading-none">{days}</p>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className="font-serif text-7xl leading-none text-foreground">{days}</p>
+        <p className="mb-1 font-serif text-2xl italic text-foreground/80">
           {days === 1 ? "den" : days >= 2 && days <= 4 ? "dny" : "dní"}
         </p>
       </motion.div>
@@ -86,7 +85,7 @@ export function Counter({
           { label: "minut", value: minutes },
           { label: "sekund", value: seconds },
         ].map((item) => (
-          <div key={item.label} className="rounded-2xl bg-secondary/60 py-3">
+          <div key={item.label} className="border-l border-border py-2 pl-3 first:border-l-0 first:pl-0">
             <p className="font-serif text-2xl text-foreground">
               {String(item.value).padStart(2, "0")}
             </p>
@@ -107,7 +106,7 @@ export function Counter({
         od {formatted}
       </p>
 
-      <div className="mt-5 rounded-2xl border border-border bg-secondary/40 p-4 text-left">
+      <div className="mt-5 border-t border-border pt-4 text-left">
         <div className="flex items-center justify-between text-xs">
           <span className="flex items-center gap-1.5 text-gold">
             <Award className="h-3.5 w-3.5" />
@@ -126,8 +125,6 @@ export function Counter({
           />
         </div>
       </div>
-
-      <Heart className="pointer-events-none absolute -left-6 -top-6 h-24 w-24 text-primary/10" />
     </section>
   );
 }
