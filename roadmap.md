@@ -4,3 +4,6 @@
 - [x] Doplnit obnovu dat po návratu aplikace do popředí a po obnovení připojení.
 - [x] Zpřesnit stav připojení druhého telefonu a viditelné potvrzení synchronizace.
 - [x] Ověřit změny dvěma souběžnými mobilními relacemi.
+- [x] Napojit společné nastavení dotazů (obnova při návratu i po připojení).
+- [x] Uložit poslední data do telefonu, aby appka fungovala i offline.
+- [x] Odeslat změny provedené offline automaticky po připojení.
