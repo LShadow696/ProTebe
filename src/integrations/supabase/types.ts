@@ -14,6 +14,21 @@ export type Database = {
   }
   public: {
     Tables: {
+      app_secrets: {
+        Row: {
+          name: string
+          value: string
+        }
+        Insert: {
+          name: string
+          value: string
+        }
+        Update: {
+          name?: string
+          value?: string
+        }
+        Relationships: []
+      }
       couple_settings: {
         Row: {
           id: string
@@ -47,6 +62,8 @@ export type Database = {
           id: string
           kind: string
           notes: string | null
+          remind_minutes: number
+          reminded_at: string | null
           starts_at: string
           title: string
         }
@@ -58,6 +75,8 @@ export type Database = {
           id?: string
           kind?: string
           notes?: string | null
+          remind_minutes?: number
+          reminded_at?: string | null
           starts_at: string
           title: string
         }
@@ -69,6 +88,8 @@ export type Database = {
           id?: string
           kind?: string
           notes?: string | null
+          remind_minutes?: number
+          reminded_at?: string | null
           starts_at?: string
           title?: string
         }
