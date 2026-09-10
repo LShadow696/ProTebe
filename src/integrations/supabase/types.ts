@@ -119,26 +119,46 @@ export type Database = {
       messages: {
         Row: {
           author: string
-          body: string
+          body: string | null
           created_at: string
           id: string
+          image_path: string | null
+          reaction: string | null
+          reaction_by: string | null
           read_at: string | null
+          reply_to: string | null
         }
         Insert: {
           author?: string
-          body: string
+          body?: string | null
           created_at?: string
           id?: string
+          image_path?: string | null
+          reaction?: string | null
+          reaction_by?: string | null
           read_at?: string | null
+          reply_to?: string | null
         }
         Update: {
           author?: string
-          body?: string
+          body?: string | null
           created_at?: string
           id?: string
+          image_path?: string | null
+          reaction?: string | null
+          reaction_by?: string | null
           read_at?: string | null
+          reply_to?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "messages_reply_to_fkey"
+            columns: ["reply_to"]
+            isOneToOne: false
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       moments: {
         Row: {

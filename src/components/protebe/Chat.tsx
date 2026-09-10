@@ -1,18 +1,33 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Check, CheckCheck, Loader2, SendHorizonal } from "lucide-react";
-import { audio } from "@/lib/sound";
 import {
+  Check,
+  CheckCheck,
+  ImagePlus,
+  Loader2,
+  Reply,
+  SendHorizonal,
+  X,
+} from "lucide-react";
+import { audio } from "@/lib/sound";
+import { compressImage } from "@/lib/image";
+import { supabase } from "@/integrations/supabase/client";
+import {
+  BUCKET,
   formatRelative,
   notify,
   useSendMessage,
   useMarkMessagesRead,
+  useReactToMessage,
+  useSignedUrls,
   type ChatMessage,
   type PartnerId,
   type PartnerInfo,
 } from "@/lib/couple";
 import { pushToPartner } from "@/lib/push";
 import { Avatar } from "./Avatar";
+
+const REACTIONS = ["❤️", "😍", "😂", "🥺", "👍", "🔥"];
 
 export function Chat({
   me,
@@ -26,13 +41,31 @@ export function Chat({
   loading?: boolean;
 }) {
   const [body, setBody] = useState("");
+  const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
+  const [pickerFor, setPickerFor] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const lastId = useRef<string | null>(null);
-  
+
   const sendMessage = useSendMessage();
   const markRead = useMarkMessagesRead();
+  const react = useReactToMessage();
 
   const newest = messages[messages.length - 1];
+
+  const byId = useMemo(() => {
+    const map: Record<string, ChatMessage> = {};
+    messages.forEach((m) => { map[m.id] = m; });
+    return map;
+  }, [messages]);
+
+  const imagePaths = useMemo(
+    () => messages.map((m) => m.image_path).filter((p): p is string => !!p),
+    [messages],
+  );
+  const { data: signed } = useSignedUrls(imagePaths);
 
   useEffect(() => {
     bottom.current?.scrollIntoView({ block: "end", behavior: "smooth" });
@@ -49,7 +82,10 @@ export function Chat({
     if (newest.author === me) return;
     audio.playChime();
     audio.haptic([30, 50]);
-    notify(`Zpráva od ${partners[newest.author].name} 💬`, newest.body);
+    notify(
+      `Zpráva od ${partners[newest.author].name} 💬`,
+      newest.body || (newest.image_path ? "📷 Fotka" : ""),
+    );
   }, [newest, me, partners]);
 
   useEffect(() => {
@@ -58,18 +94,54 @@ export function Chat({
     markRead.mutate({ me, ids: unread.map((m) => m.id) });
   }, [messages, me, markRead]);
 
-  const send = async () => {
+  const send = async (imagePath?: string) => {
     const text = body.trim();
-    if (!text || sendMessage.isPending) return;
-    
+    if ((!text && !imagePath) || sendMessage.isPending) return;
+
+    const reply = replyTo?.id ?? null;
     setBody("");
+    setReplyTo(null);
     audio.haptic(30);
-    
-    sendMessage.mutate({ me, body: text }, {
+
+    sendMessage.mutate({ me, body: text, replyTo: reply, imagePath: imagePath ?? null }, {
       onSuccess: () => {
-        pushToPartner(me, `Zpráva od ${partners[me].name} 💬`, text, "chat");
-      }
+        pushToPartner(
+          me,
+          `Zpráva od ${partners[me].name} 💬`,
+          text || "📷 Poslal(a) fotku",
+          "chat",
+        );
+      },
     });
+  };
+
+  const sendPhoto = async (files: FileList | null) => {
+    const file = files?.[0];
+    if (!file) return;
+    setError(null);
+    setUploading(true);
+    audio.playShutter();
+    try {
+      const { blob, ext } = await compressImage(file);
+      const path = `chat/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const { error: upErr } = await supabase.storage
+        .from(BUCKET)
+        .upload(path, blob, { contentType: blob.type, cacheControl: "3600" });
+      if (upErr) throw upErr;
+      await send(path);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Fotku se nepodařilo poslat.");
+    } finally {
+      setUploading(false);
+      if (fileInput.current) fileInput.current.value = "";
+    }
+  };
+
+  const toggleReaction = (msg: ChatMessage, emoji: string) => {
+    setPickerFor(null);
+    audio.haptic(20);
+    const same = msg.reaction === emoji && msg.reaction_by === me;
+    react.mutate({ me, id: msg.id, reaction: same ? null : emoji });
   };
 
   return (
@@ -89,6 +161,8 @@ export function Chat({
               {messages.map((msg) => {
                 const mine = msg.author === me;
                 const isTemp = msg.id.startsWith('temp-');
+                const parent = msg.reply_to ? byId[msg.reply_to] : undefined;
+                const photo = msg.image_path ? signed?.[msg.image_path] : undefined;
                 return (
                   <motion.div
                     key={msg.id}
@@ -98,23 +172,100 @@ export function Chat({
                     className={`flex items-end gap-2 ${mine ? "flex-row-reverse" : ""}`}
                   >
                     <Avatar partner={msg.author} info={partners[msg.author]} size="sm" />
-                    <div
-                      className={`max-w-[75%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
-                        mine
-                          ? "bg-primary/90 text-primary-foreground"
-                          : "bg-secondary/70 text-foreground"
-                      } ${isTemp ? "opacity-70" : ""}`}
-                    >
-                      <p className="whitespace-pre-wrap break-words">{msg.body}</p>
-                      <span className="mt-1 flex items-center justify-end gap-1 text-[10px] opacity-70">
-                        {formatRelative(msg.created_at)}
-                        {mine && !isTemp &&
-                          (msg.read_at ? (
-                            <CheckCheck className="h-3 w-3" />
-                          ) : (
-                            <Check className="h-3 w-3" />
+                    <div className={`flex max-w-[78%] flex-col ${mine ? "items-end" : "items-start"}`}>
+                      <div
+                        onDoubleClick={() => !isTemp && setPickerFor(pickerFor === msg.id ? null : msg.id)}
+                        className={`relative rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
+                          mine
+                            ? "bg-primary/90 text-primary-foreground"
+                            : "bg-secondary/70 text-foreground"
+                        } ${isTemp ? "opacity-70" : ""}`}
+                      >
+                        {parent && (
+                          <div className="mb-1.5 rounded-lg border-l-2 border-current/40 bg-background/20 px-2 py-1 text-[11px] opacity-80">
+                            <span className="block font-medium">{partners[parent.author].name}</span>
+                            <span className="line-clamp-2">
+                              {parent.body || (parent.image_path ? "📷 Fotka" : "")}
+                            </span>
+                          </div>
+                        )}
+                        {msg.image_path && (
+                          <div className="mb-1.5 overflow-hidden rounded-xl bg-background/20">
+                            {photo ? (
+                              <img
+                                src={photo}
+                                alt={msg.body || "Fotka ve vzkazu"}
+                                loading="lazy"
+                                className="max-h-64 w-full object-cover"
+                              />
+                            ) : (
+                              <div className="flex h-32 items-center justify-center">
+                                <Loader2 className="h-4 w-4 animate-spin opacity-70" />
+                              </div>
+                            )}
+                          </div>
+                        )}
+                        {msg.body && <p className="whitespace-pre-wrap break-words">{msg.body}</p>}
+                        <span className="mt-1 flex items-center justify-end gap-1 text-[10px] opacity-70">
+                          {formatRelative(msg.created_at)}
+                          {mine && !isTemp &&
+                            (msg.read_at ? (
+                              <CheckCheck className="h-3 w-3" />
+                            ) : (
+                              <Check className="h-3 w-3" />
+                            ))}
+                        </span>
+                        {msg.reaction && (
+                          <button
+                            type="button"
+                            onClick={() => toggleReaction(msg, msg.reaction!)}
+                            aria-label="Odebrat reakci"
+                            className={`absolute -bottom-2.5 rounded-full border border-border bg-card px-1.5 py-0.5 text-[11px] leading-none shadow ${
+                              mine ? "left-1" : "right-1"
+                            }`}
+                          >
+                            {msg.reaction}
+                          </button>
+                        )}
+                      </div>
+
+                      {!isTemp && (
+                        <div className="mt-1.5 flex items-center gap-2 text-[11px] text-muted-foreground">
+                          <button
+                            type="button"
+                            onClick={() => setPickerFor(pickerFor === msg.id ? null : msg.id)}
+                            className="flex items-center gap-1 active:scale-95"
+                          >
+                            <span aria-hidden>🙂</span> reakce
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setReplyTo(msg);
+                              audio.haptic(20);
+                            }}
+                            className="flex items-center gap-1 active:scale-95"
+                          >
+                            <Reply className="h-3 w-3" /> odpovědět
+                          </button>
+                        </div>
+                      )}
+
+                      {pickerFor === msg.id && (
+                        <div className="mt-1 flex gap-1 rounded-full border border-border bg-card px-2 py-1 shadow">
+                          {REACTIONS.map((emoji) => (
+                            <button
+                              key={emoji}
+                              type="button"
+                              onClick={() => toggleReaction(msg, emoji)}
+                              aria-label={`Reagovat ${emoji}`}
+                              className="text-base active:scale-90"
+                            >
+                              {emoji}
+                            </button>
                           ))}
-                      </span>
+                        </div>
+                      )}
                     </div>
                   </motion.div>
                 );
@@ -125,7 +276,42 @@ export function Chat({
         )}
       </div>
 
+      {error && <p className="text-xs text-destructive">{error}</p>}
+
+      {replyTo && (
+        <div className="flex items-center gap-2 rounded-xl border border-border bg-secondary/40 px-3 py-2 text-xs">
+          <Reply className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+          <span className="flex-1 truncate">
+            <span className="font-medium">{partners[replyTo.author].name}: </span>
+            {replyTo.body || (replyTo.image_path ? "📷 Fotka" : "")}
+          </span>
+          <button type="button" onClick={() => setReplyTo(null)} aria-label="Zrušit odpověď">
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
       <div className="flex items-end gap-2">
+        <input
+          ref={fileInput}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => void sendPhoto(e.target.files)}
+        />
+        <button
+          type="button"
+          onClick={() => fileInput.current?.click()}
+          disabled={uploading}
+          aria-label="Poslat fotku"
+          className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-xl border border-input bg-secondary/40 active:scale-95 disabled:opacity-50"
+        >
+          {uploading ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <ImagePlus className="h-4 w-4" />
+          )}
+        </button>
         <textarea
           value={body}
           onChange={(e) => setBody(e.target.value)}
@@ -141,7 +327,7 @@ export function Chat({
         />
         <button
           type="button"
-          onClick={send}
+          onClick={() => void send()}
           disabled={sendMessage.isPending || body.trim().length === 0}
           aria-label="Poslat zprávu"
           className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground active:scale-95 disabled:opacity-50"

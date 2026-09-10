@@ -36,9 +36,13 @@ export interface Moment {
 export interface ChatMessage {
   id: string;
   author: PartnerId;
-  body: string;
+  body: string | null;
   read_at: string | null;
   created_at: string;
+  reply_to: string | null;
+  reaction: string | null;
+  reaction_by: PartnerId | null;
+  image_path: string | null;
 }
 
 export interface Kiss {
@@ -484,8 +488,17 @@ export function downloadIcs(event: CoupleEvent) {
 export function useSendMessage() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ me, body }: { me: PartnerId, body: string }) => {
-      const { data, error } = await supabase.from("messages").insert({ author: me, body }).select().single();
+    mutationFn: async ({
+      me,
+      body,
+      replyTo,
+      imagePath,
+    }: { me: PartnerId; body: string; replyTo?: string | null; imagePath?: string | null }) => {
+      const { data, error } = await supabase
+        .from("messages")
+        .insert({ author: me, body, reply_to: replyTo ?? null, image_path: imagePath ?? null })
+        .select()
+        .single();
       if (error) throw error;
       return data;
     },
@@ -494,11 +507,50 @@ export function useSendMessage() {
       const previous = queryClient.getQueryData<ChatMessage[]>(["messages"]);
       queryClient.setQueryData(["messages"], (old: ChatMessage[] = []) => [
         ...old,
-        { id: "temp-" + Date.now(), author: newMsg.me, body: newMsg.body, created_at: new Date().toISOString(), read_at: null }
+        {
+          id: "temp-" + Date.now(),
+          author: newMsg.me,
+          body: newMsg.body,
+          created_at: new Date().toISOString(),
+          read_at: null,
+          reply_to: newMsg.replyTo ?? null,
+          reaction: null,
+          reaction_by: null,
+          image_path: newMsg.imagePath ?? null,
+        },
       ]);
       return { previous };
     },
     onError: (err, newMsg, context) => {
+      queryClient.setQueryData(["messages"], context?.previous);
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["messages"] });
+    },
+  });
+}
+
+export function useReactToMessage() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ me, id, reaction }: { me: PartnerId; id: string; reaction: string | null }) => {
+      const { error } = await supabase
+        .from("messages")
+        .update({ reaction, reaction_by: reaction ? me : null })
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onMutate: async ({ me, id, reaction }) => {
+      await queryClient.cancelQueries({ queryKey: ["messages"] });
+      const previous = queryClient.getQueryData<ChatMessage[]>(["messages"]);
+      queryClient.setQueryData(["messages"], (old: ChatMessage[] = []) =>
+        (old || []).map((m) =>
+          m.id === id ? { ...m, reaction, reaction_by: reaction ? me : null } : m,
+        ),
+      );
+      return { previous };
+    },
+    onError: (err, vars, context) => {
       queryClient.setQueryData(["messages"], context?.previous);
     },
     onSettled: () => {
