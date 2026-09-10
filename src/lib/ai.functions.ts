@@ -75,6 +75,69 @@ export const dateIdeas = createServerFn({ method: "POST" })
     return { ideas };
   });
 
+export interface TextIdea {
+  title: string;
+  why: string;
+  kind: "date" | "wish";
+}
+
+/**
+ * Nápady z libovolného textu, který uživatel zadá nebo vloží
+ * (nálada, poznámky, úryvek konverzace, seznam přání…).
+ */
+export const ideasFromText = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { text: string }) => {
+    const text = String(input?.text ?? "").trim();
+    if (text.length < 2) throw new Error("Napiš nebo vlož trochu víc textu.");
+    return { text: text.slice(0, 4000) };
+  })
+  .handler(async ({ data }) => {
+    const today = new Date().toLocaleDateString("cs-CZ", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+    });
+
+    const raw = await callGateway([
+      {
+        role: "system",
+        content:
+          "Jsi romantický pomocník páru František (Fanda) a Michaela (Míša) z Česka. " +
+          "Uživatel ti pošle libovolný text — náladu, poznámky, plány, úryvek konverzace nebo seznam. " +
+          "Pečlivě si ten text přečti, vytáhni z něj to podstatné a navrhni 4 až 6 konkrétních nápadů, " +
+          "které z toho textu opravdu vycházejí (ne obecné rady). " +
+          "Odpovídej výhradně česky, hřejivě a konkrétně. " +
+          "Každý nápad na jednom řádku přesně ve formátu: název | krátká věta proč | rande NEBO přání. " +
+          "Použij „rande“, když jde o společnou aktivitu s časem, a „přání“, když jde o věc, dárek nebo úkol. " +
+          "Žádné číslování, nadpisy ani odrážky.",
+      },
+      {
+        role: "user",
+        content: `Dnes je ${today}. Text od nás:\n${data.text}`,
+      },
+    ]);
+
+    const ideas: TextIdea[] = raw
+      .split("\n")
+      .map((line) => line.replace(/^\s*[-*\d.)]+\s*/, "").trim())
+      .filter((line) => line.includes("|"))
+      .map((line) => {
+        const parts = line.split("|").map((p) => p.trim());
+        const kindRaw = (parts[2] ?? "").toLowerCase();
+        return {
+          title: (parts[0] ?? "").slice(0, 90),
+          why: (parts[1] ?? "").slice(0, 200),
+          kind: kindRaw.startsWith("př") || kindRaw.startsWith("pr") ? "wish" : "date",
+        } as TextIdea;
+      })
+      .filter((idea) => idea.title.length > 1)
+      .slice(0, 6);
+
+    if (ideas.length === 0) throw new Error("AI z toho textu nic nevytáhla, zkus to jinak.");
+    return { ideas };
+  });
+
 /** Popisek k fotce. */
 export const photoCaption = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
