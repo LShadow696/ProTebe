@@ -34,13 +34,14 @@ export function Lock() {
         onSubmit={submit}
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
-        className="card-soft w-full max-w-sm rounded-3xl p-7 text-center"
+        className="card-soft w-full max-w-sm rounded-2xl p-8 text-center"
       >
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary/15 ring-1 ring-primary/40">
-          <Heart className="h-7 w-7 fill-primary text-primary" />
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-gold/25 bg-secondary/35">
+          <Heart className="h-6 w-6 fill-primary/30 text-primary" />
         </div>
-        <h1 className="mt-4 font-serif text-3xl">Pro Tebe</h1>
-        <p className="mt-2 text-xs text-muted-foreground">
+        <h1 className="mt-5 font-serif text-4xl italic">Pro Tebe</h1>
+        <p className="editorial-label mt-2">Jen pro náš vztah</p>
+        <p className="mt-5 text-xs text-muted-foreground">
           Naše soukromá aplikace. Zadej náš tajný kód.
         </p>
 
@@ -51,7 +52,7 @@ export function Lock() {
           autoComplete="current-password"
           inputMode="text"
           placeholder="tajný kód"
-          className="mt-6 w-full rounded-2xl border border-input bg-secondary/60 px-4 py-3.5 text-center text-base tracking-widest outline-none focus:ring-2 focus:ring-ring"
+          className="mt-6 w-full rounded-xl border border-input bg-secondary/40 px-4 py-3.5 text-center text-base outline-none focus:ring-2 focus:ring-ring"
         />
 
         {error && (
@@ -61,7 +62,7 @@ export function Lock() {
         <button
           type="submit"
           disabled={busy || !code.trim()}
-          className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-primary py-3.5 text-sm font-semibold text-primary-foreground active:scale-95 disabled:opacity-50"
+          className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-4 text-xs font-semibold uppercase text-primary-foreground active:scale-95 disabled:opacity-50"
         >
           {busy && <Loader2 className="h-4 w-4 animate-spin" />} Odemknout
         </button>
