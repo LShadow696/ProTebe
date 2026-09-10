@@ -175,7 +175,6 @@ function App() {
                 partners={partners}
                 messages={messagesQuery.data ?? []}
                 loading={messagesQuery.isLoading}
-                onChanged={() => refresh("messages")}
               />
             )}
 
@@ -187,10 +186,6 @@ function App() {
                 events={eventsQuery.data ?? []}
                 wishes={wishesQuery.data ?? []}
                 loading={eventsQuery.isLoading || wishesQuery.isLoading}
-                onChanged={() => {
-                  refresh("events");
-                  refresh("wishes");
-                }}
               />
             )}
 

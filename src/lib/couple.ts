@@ -623,7 +623,7 @@ export function useDeleteWish() {
 export function useAddEvent() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (event: Partial<CoupleEvent>) => {
+    mutationFn: async (event: Pick<CoupleEvent, "title" | "notes" | "starts_at" | "all_day" | "kind" | "remind_minutes" | "author">) => {
       const { data, error } = await supabase.from("events").insert(event).select().single();
       if (error) throw error;
       return data;
@@ -637,7 +637,7 @@ export function useAddEvent() {
 export function useAddWish() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (wish: Partial<Wish>) => {
+    mutationFn: async (wish: Pick<Wish, "title" | "author">) => {
       const { data, error } = await supabase.from("wishes").insert(wish).select().single();
       if (error) throw error;
       return data;
