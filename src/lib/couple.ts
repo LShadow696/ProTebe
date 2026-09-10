@@ -36,9 +36,13 @@ export interface Moment {
 export interface ChatMessage {
   id: string;
   author: PartnerId;
-  body: string;
+  body: string | null;
   read_at: string | null;
   created_at: string;
+  reply_to: string | null;
+  reaction: string | null;
+  reaction_by: PartnerId | null;
+  image_path: string | null;
 }
 
 export interface Kiss {
