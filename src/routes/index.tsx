@@ -7,7 +7,7 @@ import { Avatar } from "@/components/protebe/Avatar";
 import { BottomNav, type TabId } from "@/components/protebe/BottomNav";
 import { Chat } from "@/components/protebe/Chat";
 import { Counter } from "@/components/protebe/Counter";
-import { DateIdeas } from "@/components/protebe/DateIdeas";
+import { AiIdeas } from "@/components/protebe/AiIdeas";
 import { KissSync } from "@/components/protebe/KissSync";
 import { Lock } from "@/components/protebe/Lock";
 import { Moments } from "@/components/protebe/Moments";
@@ -154,7 +154,13 @@ function App() {
                   kisses={kissesQuery.data ?? []}
                   presence={presenceQuery.data ?? []}
                 />
-                <DateIdeas me={identity} onSaved={() => refresh("events")} />
+                <AiIdeas
+                  me={identity}
+                  onSaved={() => {
+                    refresh("events");
+                    refresh("wishes");
+                  }}
+                />
               </div>
             )}
 
