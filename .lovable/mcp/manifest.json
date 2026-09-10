@@ -1,0 +1,270 @@
+{
+  "version": 1,
+  "sdk_version": "2.0.4",
+  "path": "/mcp",
+  "auth": {
+    "type": "oauth",
+    "issuer": "https://loowqnqfnrroufmxcjxg.supabase.co/auth/v1",
+    "accepted_audiences": [
+      "authenticated"
+    ]
+  },
+  "mcp": {
+    "server": {
+      "name": "remix-of-forever-yours",
+      "version": "0.1.0",
+      "title": "Remix of Forever Yours"
+    },
+    "tools": [
+      {
+        "name": "relationship_summary",
+        "title": "Relationship overview",
+        "description": "Overview of the couple: partner names, start date, days together, counts of moments, messages, kisses, open wishes and upcoming plans.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {}
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_messages",
+        "title": "Read shared messages",
+        "description": "List the most recent messages the couple sent each other, newest first.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "description": "How many messages to return (1-50, default 20)."
+            }
+          }
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "send_message",
+        "title": "Send a message",
+        "description": "Send a message into the couple's shared conversation. It appears instantly in the app.",
+        "annotations": {
+          "readOnlyHint": false,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "author": {
+              "type": "string",
+              "enum": [
+                "frantisek",
+                "michaela"
+              ],
+              "description": "Which partner is sending the message."
+            },
+            "body": {
+              "type": "string",
+              "description": "Message text."
+            }
+          },
+          "required": [
+            "author",
+            "body"
+          ]
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_moments",
+        "title": "Read shared photo moments",
+        "description": "List the couple's saved photo moments with caption, place and author, newest first. Photo files are not returned.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "description": "How many moments to return (1-50, default 20)."
+            },
+            "favoritesOnly": {
+              "type": "boolean",
+              "description": "Return only moments marked as favorite."
+            }
+          }
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_events",
+        "title": "Read shared plans",
+        "description": "List the couple's shared calendar entries and plans, soonest first.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "upcomingOnly": {
+              "type": "boolean",
+              "description": "Only entries starting from now on (default true)."
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "description": "How many entries to return (1-50, default 20)."
+            }
+          }
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "create_event",
+        "title": "Add a shared plan",
+        "description": "Add an entry to the couple's shared calendar. Both partners see it immediately.",
+        "annotations": {
+          "readOnlyHint": false,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "author": {
+              "type": "string",
+              "enum": [
+                "frantisek",
+                "michaela"
+              ],
+              "description": "Which partner adds the plan."
+            },
+            "title": {
+              "type": "string",
+              "description": "Short title of the plan."
+            },
+            "startsAt": {
+              "type": "string",
+              "description": "Start time as an ISO 8601 timestamp, e.g. 2026-09-20T18:30:00Z."
+            },
+            "notes": {
+              "type": "string",
+              "description": "Optional details."
+            },
+            "allDay": {
+              "type": "boolean",
+              "description": "True for an all-day entry."
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "date",
+                "anniversary",
+                "task",
+                "reminder"
+              ],
+              "description": "Type of entry (default date)."
+            },
+            "remindMinutes": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "description": "Minutes before the start to send a notification (0 = no reminder)."
+            }
+          },
+          "required": [
+            "author",
+            "title",
+            "startsAt"
+          ]
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_wishes",
+        "title": "Read the shared wishlist",
+        "description": "List the couple's shared wishlist items, newest first.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "openOnly": {
+              "type": "boolean",
+              "description": "Only items not done yet."
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "description": "How many items to return (1-50, default 20)."
+            }
+          }
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "create_wish",
+        "title": "Add a wish",
+        "description": "Add an item to the couple's shared wishlist.",
+        "annotations": {
+          "readOnlyHint": false,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "author": {
+              "type": "string",
+              "enum": [
+                "frantisek",
+                "michaela"
+              ],
+              "description": "Which partner adds the wish."
+            },
+            "title": {
+              "type": "string",
+              "description": "Short title of the wish."
+            },
+            "note": {
+              "type": "string",
+              "description": "Optional details."
+            }
+          },
+          "required": [
+            "author",
+            "title"
+          ]
+        },
+        "outputSchema": null
+      }
+    ]
+  }
+}
