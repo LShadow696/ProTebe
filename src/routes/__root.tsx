@@ -142,11 +142,28 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const [persister] = useState(() => createPersister());
 
-  return (
-    <QueryClientProvider client={queryClient}>
+  const content = (
+    <>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
-    </QueryClientProvider>
+    </>
+  );
+
+  if (!persister) {
+    return <QueryClientProvider client={queryClient}>{content}</QueryClientProvider>;
+  }
+
+  return (
+    <PersistQueryClientProvider
+      client={queryClient}
+      persistOptions={{ persister, maxAge: 1000 * 60 * 60 * 24 }}
+      onSuccess={() => {
+        void queryClient.resumePausedMutations().then(() => queryClient.invalidateQueries());
+      }}
+    >
+      {content}
+    </PersistQueryClientProvider>
   );
 }
