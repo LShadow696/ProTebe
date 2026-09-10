@@ -31,7 +31,8 @@ export const sendPush = createServerFn({ method: "POST" })
       return { sent: 0, skipped: "not-configured" as const };
     }
 
-    const { data: rows, error } = await context.supabase
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: rows, error } = await supabaseAdmin
       .from("push_subscriptions")
       .select("endpoint, p256dh, auth")
       .eq("partner", data.to);
