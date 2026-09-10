@@ -138,12 +138,22 @@ export function usePushNotifications(me: PartnerId | null) {
 
       const reg = await getRegistration();
       await navigator.serviceWorker.ready;
-      const sub =
-        (await reg.pushManager.getSubscription()) ??
-        (await reg.pushManager.subscribe({
+      const key = await serverVapidKey();
+
+      let sub = await reg.pushManager.getSubscription();
+      if (sub && subscriptionKeyMismatch(sub, key)) {
+        // Subscription belongs to an old key — the server could never deliver to it.
+        const oldEndpoint = sub.endpoint;
+        await sub.unsubscribe().catch(() => undefined);
+        await supabase.from("push_subscriptions").delete().eq("endpoint", oldEndpoint);
+        sub = null;
+      }
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
           userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
-        }));
+          applicationServerKey: urlBase64ToUint8Array(key),
+        });
+      }
 
       const {
         data: { user },
