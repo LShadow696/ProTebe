@@ -28,6 +28,20 @@ const KINDS: { id: string; label: string }[] = [
   { id: "countdown", label: "Odpočet" },
 ];
 
+const REMIND_OPTIONS: { value: number; label: string }[] = [
+  { value: -1, label: "Bez připomínky" },
+  { value: 0, label: "V čas události" },
+  { value: 60, label: "Hodinu předem" },
+  { value: 180, label: "3 hodiny předem" },
+  { value: 1440, label: "Den předem" },
+  { value: 10080, label: "Týden předem" },
+];
+
+export function remindLabel(minutes: number): string | null {
+  if (minutes < 0) return null;
+  return REMIND_OPTIONS.find((o) => o.value === minutes)?.label ?? null;
+}
+
 export function Plan({
   me,
   partners,
@@ -104,6 +118,7 @@ function Calendar({
   const [time, setTime] = useState("19:00");
   const [allDay, setAllDay] = useState(false);
   const [kind, setKind] = useState("event");
+  const [remind, setRemind] = useState(1440);
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -136,6 +151,7 @@ function Calendar({
       starts_at: startsAt,
       all_day: allDay,
       kind,
+      remind_minutes: remind,
       author: me,
     });
     setSaving(false);
@@ -249,6 +265,18 @@ function Calendar({
                   </button>
                 ))}
               </div>
+              <select
+                value={remind}
+                onChange={(e) => setRemind(Number(e.target.value))}
+                aria-label="Připomínka"
+                className="w-full rounded-2xl border border-input bg-background/40 px-4 py-3 text-sm outline-none"
+              >
+                {REMIND_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    🔔 {o.label}
+                  </option>
+                ))}
+              </select>
               <textarea
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
@@ -346,6 +374,7 @@ function EventRow({
         <p className="truncate text-[11px] text-muted-foreground">
           {formatWhen(event)} · {author}
           {event.notes ? ` · ${event.notes}` : ""}
+          {remindLabel(event.remind_minutes) ? ` · 🔔 ${remindLabel(event.remind_minutes)}` : ""}
         </p>
       </div>
       <button
