@@ -9,6 +9,7 @@ interface EventRow {
 }
 
 export const Route = createFileRoute("/api/public/cron/event-reminders")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       POST: async ({ request }) => {
