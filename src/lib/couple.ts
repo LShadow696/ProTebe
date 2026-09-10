@@ -66,6 +66,8 @@ export interface CoupleEvent {
   kind: string;
   author: PartnerId;
   done: boolean;
+  remind_minutes: number;
+  reminded_at: string | null;
   created_at: string;
 }
 
