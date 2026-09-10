@@ -46,7 +46,7 @@ export function Profile({
 
   return (
     <section className="space-y-4">
-      <div className="card-soft rounded-3xl p-6 text-center">
+      <div className="card-soft rounded-2xl p-6 text-center">
         <div className="flex items-center justify-center gap-4">
           <Avatar
             partner="frantisek"
@@ -62,7 +62,8 @@ export function Profile({
             online={isOnline(presence.find((p) => p.partner === "michaela"))}
           />
         </div>
-        <h2 className="mt-4 font-serif text-2xl">
+        <p className="editorial-label mt-5">My dva</p>
+        <h2 className="mt-1 font-serif text-3xl italic">
           {partners.frantisek.name} &amp; {partners.michaela.name}
         </h2>
         <p className="mt-1 text-xs text-muted-foreground">
@@ -70,13 +71,13 @@ export function Profile({
         </p>
 
         <div className="mt-5 grid grid-cols-2 gap-3">
-          <div className="rounded-2xl bg-secondary/60 py-3">
+          <div className="border-r border-border py-3">
             <p className="font-serif text-xl">{momentsCount}</p>
             <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
               momentů
             </p>
           </div>
-          <div className="rounded-2xl bg-secondary/60 py-3">
+          <div className="py-3">
             <p className="font-serif text-xl">{notesCount}</p>
             <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
               vzkazů
@@ -86,7 +87,7 @@ export function Profile({
       </div>
 
       {ids.map((id) => (
-        <div key={id} className="card-soft rounded-3xl p-4">
+        <div key={id} className="card-soft rounded-2xl p-4">
           <div className="flex items-center gap-3">
             <Avatar partner={id} info={partners[id]} size="md" />
             <div className="min-w-0">
@@ -121,11 +122,11 @@ export function Profile({
 
       ))}
 
-      <div className="card-soft space-y-3 rounded-3xl p-4">
+      <div className="card-soft space-y-3 rounded-2xl p-4">
         <button
           type="button"
           onClick={() => onSwitch(OTHER[me])}
-          className="flex w-full items-center justify-between rounded-2xl bg-secondary/60 px-4 py-3 text-sm active:scale-95"
+          className="flex w-full items-center justify-between rounded-xl bg-secondary/40 px-4 py-3 text-sm active:scale-95"
         >
           <span className="flex items-center gap-2">
             <UserCheck className="h-4 w-4 text-gold" />
@@ -136,7 +137,7 @@ export function Profile({
         <button
           type="button"
           onClick={onOpenSettings}
-          className="flex w-full items-center gap-2 rounded-2xl bg-secondary/60 px-4 py-3 text-sm active:scale-95"
+          className="flex w-full items-center gap-2 rounded-xl bg-secondary/40 px-4 py-3 text-sm active:scale-95"
         >
           <Settings className="h-4 w-4 text-gold" /> Jména, fotky, datum
         </button>
@@ -145,7 +146,7 @@ export function Profile({
           type="button"
           disabled={permission === "granted" || permission === "unsupported"}
           onClick={async () => setPermission(await askNotificationPermission())}
-          className="flex w-full items-center gap-2 rounded-2xl bg-secondary/60 px-4 py-3 text-sm active:scale-95 disabled:opacity-60"
+          className="flex w-full items-center gap-2 rounded-xl bg-secondary/40 px-4 py-3 text-sm active:scale-95 disabled:opacity-60"
         >
           {permission === "granted" ? (
             <BellRing className="h-4 w-4 text-emerald-400" />
@@ -164,7 +165,7 @@ export function Profile({
         <button
           type="button"
           onClick={() => supabase.auth.signOut()}
-          className="flex w-full items-center gap-2 rounded-2xl border border-destructive/40 px-4 py-3 text-sm text-destructive active:scale-95"
+          className="flex w-full items-center gap-2 rounded-xl border border-destructive/40 px-4 py-3 text-sm text-destructive active:scale-95"
         >
           <LogOut className="h-4 w-4" /> Zamknout aplikaci
         </button>

@@ -58,13 +58,16 @@ export function SettingsModal({
     >
       <div className="mx-auto max-w-md px-4 pb-24 pt-5">
         <div className="flex items-center justify-between">
-          <h2 className="font-serif text-2xl">Nastavení</h2>
+          <div>
+            <p className="editorial-label">Pro Tebe</p>
+            <h2 className="font-serif text-3xl italic">Nastavení</h2>
+          </div>
           <button type="button" onClick={onClose} aria-label="Zavřít" className="p-2">
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="card-soft mt-4 rounded-3xl p-4">
+        <div className="card-soft mt-4 rounded-2xl p-4">
           <label className="text-xs uppercase tracking-wider text-muted-foreground">
             Začátek vztahu
           </label>
@@ -72,7 +75,7 @@ export function SettingsModal({
             type="date"
             value={startDate}
             onChange={(e) => setStartDate(e.target.value)}
-            className="mt-2 w-full rounded-2xl border border-input bg-secondary/60 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-ring"
+            className="mt-2 w-full rounded-xl border border-input bg-secondary/40 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-ring"
           />
         </div>
 
@@ -93,7 +96,7 @@ export function SettingsModal({
           type="button"
           onClick={save}
           disabled={saving}
-          className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-primary py-3.5 text-sm font-semibold text-primary-foreground active:scale-95 disabled:opacity-60"
+          className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3.5 text-sm font-semibold text-primary-foreground active:scale-95 disabled:opacity-60"
         >
           {saving && <Loader2 className="h-4 w-4 animate-spin" />} Uložit
         </button>
@@ -154,7 +157,7 @@ function PartnerFields({
   );
 
   return (
-    <div className="card-soft mt-4 space-y-3 rounded-3xl p-4">
+    <div className="card-soft mt-4 space-y-3 rounded-2xl p-4">
       <div className="flex items-center gap-3">
         <Avatar partner={id} info={value} size="lg" />
         <div>

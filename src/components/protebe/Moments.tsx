@@ -1,10 +1,10 @@
 import { useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Camera, Heart, ImagePlus, Loader2, Trash2, Wand2, X } from "lucide-react";
+import { Camera, Heart, ImagePlus, Loader2, MapPin, Trash2, Wand2, X } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { compressImage, urlToSmallDataUrl } from "@/lib/image";
-import { photoCaption } from "@/lib/ai.functions";
+import { photoDetails } from "@/lib/ai.functions";
 import { audio } from "@/lib/sound";
 import { pushToPartner } from "@/lib/push";
 
@@ -98,20 +98,25 @@ export function Moments({
     onChanged();
   };
 
+  const saveDetails = async (moment: Moment, caption: string, location: string) => {
+    await supabase.from("moments").update({ caption, location }).eq("id", moment.id);
+    onChanged();
+  };
+
   return (
     <section className="space-y-4">
       <div className="grid grid-cols-2 gap-3">
         <button
           type="button"
           onClick={() => cameraInput.current?.click()}
-          className="flex items-center justify-center gap-2 rounded-2xl bg-primary py-4 text-sm font-semibold text-primary-foreground active:scale-95"
+          className="flex items-center justify-center gap-2 rounded-xl bg-primary py-4 text-sm font-semibold text-primary-foreground active:scale-95"
         >
           <Camera className="h-4 w-4" /> Vyfotit
         </button>
         <button
           type="button"
           onClick={() => galleryInput.current?.click()}
-          className="card-soft flex items-center justify-center gap-2 rounded-2xl py-4 text-sm active:scale-95"
+          className="card-soft flex items-center justify-center gap-2 rounded-xl py-4 text-sm active:scale-95"
         >
           <ImagePlus className="h-4 w-4 text-gold" /> Ze zařízení
         </button>
@@ -160,7 +165,7 @@ export function Moments({
       </div>
 
       {visible.length === 0 ? (
-        <div className="card-soft rounded-3xl p-8 text-center">
+        <div className="card-soft rounded-2xl p-8 text-center">
           <ImagePlus className="mx-auto h-8 w-8 text-muted-foreground" />
           <p className="mt-3 font-serif text-lg">Zatím žádné fotky</p>
           <p className="mt-1 text-xs text-muted-foreground">
@@ -175,7 +180,7 @@ export function Moments({
               type="button"
               layout
               onClick={() => setOpen(moment)}
-              className="relative aspect-square overflow-hidden rounded-2xl border border-border bg-secondary/50"
+               className="relative aspect-square overflow-hidden rounded-xl border border-border bg-secondary/50"
             >
               {urls?.[moment.storage_path] ? (
                 <img
@@ -209,7 +214,8 @@ export function Moments({
             onClose={() => setOpen(null)}
             onToggleFavorite={() => toggleFavorite(open)}
             onDelete={() => remove(open)}
-            onSaveCaption={(caption) => saveCaption(open, caption)}
+             onSaveCaption={(caption) => saveCaption(open, caption)}
+             onSaveDetails={(caption, location) => saveDetails(open, caption, location)}
           />
         )}
       </AnimatePresence>
@@ -225,6 +231,7 @@ function Fullscreen({
   onToggleFavorite,
   onDelete,
   onSaveCaption,
+  onSaveDetails,
 }: {
   moment: Moment;
   url?: string | undefined;
@@ -233,12 +240,14 @@ function Fullscreen({
   onToggleFavorite: () => void;
   onDelete: () => void;
   onSaveCaption: (caption: string) => void;
+  onSaveDetails: (caption: string, location: string) => void;
 }) {
   const [caption, setCaption] = useState(moment.caption ?? "");
+  const [location, setLocation] = useState(moment.location ?? "");
   const [confirm, setConfirm] = useState(false);
   const [aiBusy, setAiBusy] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
-  const askCaption = useServerFn(photoCaption);
+  const askDetails = useServerFn(photoDetails);
 
   const suggestCaption = async () => {
     if (!url) return;
@@ -247,9 +256,13 @@ function Fullscreen({
     audio.haptic(20);
     try {
       const small = await urlToSmallDataUrl(url);
-      const result = await askCaption({ data: { imageUrl: small } });
+      const result = await askDetails({ data: { imageUrl: small } });
       setCaption(result.caption);
-      onSaveCaption(result.caption);
+      setLocation(result.location === "Neznámé místo" ? "" : result.location);
+      onSaveDetails(
+        result.caption,
+        result.location === "Neznámé místo" ? "" : result.location,
+      );
     } catch (e) {
       setAiError(e instanceof Error ? e.message : "Popisek se nepodařilo vymyslet.");
     } finally {
@@ -286,7 +299,7 @@ function Fullscreen({
           <img
             src={url}
             alt={moment.caption ?? "Náš moment"}
-            className="max-h-full max-w-full rounded-2xl object-contain"
+            className="max-h-full max-w-full rounded-xl object-contain"
           />
         )}
       </motion.div>
@@ -298,14 +311,15 @@ function Fullscreen({
             onChange={(e) => setCaption(e.target.value)}
             onBlur={() => caption !== (moment.caption ?? "") && onSaveCaption(caption)}
             placeholder="Přidat popisek…"
-            className="glass flex-1 rounded-2xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-ring"
+            className="glass flex-1 rounded-xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-ring"
           />
           <button
             type="button"
             onClick={suggestCaption}
             disabled={aiBusy || !url}
-            aria-label="Vymyslet popisek"
-            className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground active:scale-95 disabled:opacity-60"
+            aria-label="Navrhnout popisek a místo"
+            title="Navrhnout popisek a místo podle fotky"
+            className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground active:scale-95 disabled:opacity-60"
           >
             {aiBusy ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -313,6 +327,16 @@ function Fullscreen({
               <Wand2 className="h-4 w-4" />
             )}
           </button>
+        </div>
+        <div className="flex items-center gap-2 rounded-xl border border-input bg-secondary/35 px-4 py-3">
+          <MapPin className="h-4 w-4 shrink-0 text-gold" />
+          <input
+            value={location}
+            onChange={(e) => setLocation(e.target.value)}
+            onBlur={() => location !== (moment.location ?? "") && onSaveDetails(caption, location)}
+            placeholder="Přidat místo…"
+            className="min-w-0 flex-1 bg-transparent text-sm outline-none"
+          />
         </div>
         {aiError && <p className="text-xs text-destructive">{aiError}</p>}
         <div className="flex gap-2">

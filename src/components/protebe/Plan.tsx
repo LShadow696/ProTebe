@@ -61,7 +61,7 @@ export function Plan({
 
   return (
     <section className="space-y-4">
-      <div className="glass flex gap-1 rounded-2xl p-1">
+      <div className="glass flex gap-1 rounded-xl p-1">
         {(
           [
             { id: "calendar", label: "Kalendář", icon: CalendarDays },
@@ -182,7 +182,7 @@ function Calendar({
   return (
     <div className="space-y-4">
       {next && (
-        <div className="glass-strong rounded-3xl p-5 text-center">
+          <div className="glass-strong rounded-2xl p-5 text-center">
           <p className="text-[11px] uppercase tracking-widest text-muted-foreground">
             Nejbližší
           </p>
@@ -204,7 +204,7 @@ function Calendar({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-center gap-2 rounded-2xl bg-primary/90 py-3.5 text-sm font-semibold text-primary-foreground backdrop-blur active:scale-95"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary/90 py-3.5 text-sm font-semibold text-primary-foreground backdrop-blur active:scale-95"
       >
         <Plus className="h-4 w-4" /> Přidat do kalendáře
       </button>
@@ -217,7 +217,7 @@ function Calendar({
             exit={{ opacity: 0, height: 0 }}
             className="overflow-hidden"
           >
-            <div className="glass space-y-3 rounded-3xl p-4">
+            <div className="glass space-y-3 rounded-2xl p-4">
               <input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
@@ -300,7 +300,7 @@ function Calendar({
       </AnimatePresence>
 
       {upcoming.length === 0 && past.length === 0 ? (
-        <div className="glass rounded-3xl p-8 text-center">
+        <div className="glass rounded-2xl p-8 text-center">
           <CalendarDays className="mx-auto h-8 w-8 text-muted-foreground" />
           <p className="mt-3 font-serif text-lg">Kalendář je zatím prázdný</p>
           <p className="mt-1 text-xs text-muted-foreground">
@@ -485,7 +485,7 @@ function Wishes({
       </div>
 
       {wishes.length === 0 ? (
-        <div className="glass rounded-3xl p-8 text-center">
+        <div className="glass rounded-2xl p-8 text-center">
           <Sparkle className="mx-auto h-8 w-8 text-gold" />
           <p className="mt-3 font-serif text-lg">Seznam přání je prázdný</p>
           <p className="mt-1 text-xs text-muted-foreground">

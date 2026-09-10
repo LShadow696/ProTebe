@@ -1,0 +1,1 @@
+ALTER TABLE public.moments ADD COLUMN IF NOT EXISTS location TEXT;

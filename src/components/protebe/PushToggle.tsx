@@ -7,7 +7,7 @@ export function PushToggle() {
   const { state, enable, disable } = usePushNotifications(identity);
 
   return (
-    <div className="card-soft mt-4 rounded-3xl p-4">
+    <div className="card-soft mt-4 rounded-2xl p-4">
       <p className="text-xs uppercase tracking-wider text-muted-foreground">
         Upozornění na telefon
       </p>
@@ -43,7 +43,7 @@ export function PushToggle() {
             type="button"
             disabled={state === "working" || !identity}
             onClick={() => (state === "on" ? disable() : enable())}
-            className={`mt-3 flex w-full items-center justify-center gap-2 rounded-2xl py-3 text-sm font-semibold active:scale-95 disabled:opacity-60 ${
+            className={`mt-3 flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-semibold active:scale-95 disabled:opacity-60 ${
               state === "on"
                 ? "border border-border bg-secondary/60 text-foreground"
                 : "bg-primary text-primary-foreground"
