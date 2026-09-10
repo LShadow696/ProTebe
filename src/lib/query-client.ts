@@ -1,4 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
+import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -9,5 +10,22 @@ export const queryClient = new QueryClient({
       refetchOnReconnect: true,
       retry: 2,
     },
+    mutations: {
+      // Queue writes made while offline and replay them once the phone reconnects.
+      retry: 2,
+    },
   },
 });
+
+export const createPersister = () => {
+  if (typeof window === "undefined") return undefined;
+  try {
+    return createSyncStoragePersister({
+      storage: window.localStorage,
+      key: "protebe-cache",
+      throttleTime: 1000,
+    });
+  } catch {
+    return undefined;
+  }
+};
