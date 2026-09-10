@@ -441,11 +441,15 @@ export function downloadIcs(event: CoupleEvent) {
     ...when,
     `SUMMARY:${esc(event.title)}`,
     ...(event.notes ? [`DESCRIPTION:${esc(event.notes)}`] : []),
-    "BEGIN:VALARM",
-    "TRIGGER:-PT60M",
-    "ACTION:DISPLAY",
-    `DESCRIPTION:${esc(event.title)}`,
-    "END:VALARM",
+    ...(event.remind_minutes >= 0
+      ? [
+          "BEGIN:VALARM",
+          `TRIGGER:-PT${Math.max(event.remind_minutes, 1)}M`,
+          "ACTION:DISPLAY",
+          `DESCRIPTION:${esc(event.title)}`,
+          "END:VALARM",
+        ]
+      : []),
     "END:VEVENT",
     "END:VCALENDAR",
   ];
