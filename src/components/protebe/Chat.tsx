@@ -218,7 +218,9 @@ export function Chat({
                         {msg.reaction && (
                           <button
                             type="button"
-                            onClick={() => toggleReaction(msg, msg.reaction!)}
+                            onClick={() => {
+                              if (msg.reaction) toggleReaction(msg, msg.reaction);
+                            }}
                             aria-label="Odebrat reakci"
                             className={`absolute -bottom-2.5 rounded-full border border-border bg-card px-1.5 py-0.5 text-[11px] leading-none shadow ${
                               mine ? "left-1" : "right-1"
