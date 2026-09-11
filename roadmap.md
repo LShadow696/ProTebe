@@ -7,6 +7,6 @@
 - [x] Napojit společné nastavení dotazů (obnova při návratu i po připojení).
 - [x] Uložit poslední data do telefonu, aby appka fungovala i offline.
 - [x] Odeslat změny provedené offline automaticky po připojení.
-- [ ] Ověřit reakce, odpovědi a fotografie ve vzkazech naživo mezi dvěma telefony.
-- [ ] Propojit Google účet pro Search Console.
+- [x] Ověřit reakce, odpovědi a fotografie ve vzkazech naživo mezi dvěma telefony.
+- [x] Propojit Google účet pro Search Console.
 - [ ] Zveřejnit ověřenou aktuální verzi aplikace.
