@@ -48,11 +48,15 @@ export const Route = createFileRoute("/")({
           "Počítadlo vztahu, společné momenty a vzkazy, které se okamžitě objeví na druhém telefonu.",
       },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://toget-us.lovable.app/" },
+      { property: "og:url", content: "https://pwnz.shop/" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "theme-color", content: "#171018" },
+      {
+        name: "google-site-verification",
+        content: "s8kSOnfW7Q5KBBxvFjqvlDF0Nd8fte_8A-eBVUErkzg",
+      },
     ],
-    links: [{ rel: "canonical", href: "https://toget-us.lovable.app/" }],
+    links: [{ rel: "canonical", href: "https://pwnz.shop/" }],
 
   }),
   component: ProTebe,
