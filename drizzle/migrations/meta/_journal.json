@@ -43,6 +43,13 @@
       "when": 1789023777513,
       "tag": "0005_messages_reply_reaction_image",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1789172566800,
+      "tag": "0006_secure_couple_membership_and_app_secrets",
+      "breakpoints": true
     }
   ]
 }
