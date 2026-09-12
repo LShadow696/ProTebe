@@ -9,4 +9,4 @@
 - [x] Odeslat změny provedené offline automaticky po připojení.
 - [x] Ověřit reakce, odpovědi a fotografie ve vzkazech naživo mezi dvěma telefony.
 - [x] Propojit Google účet pro Search Console.
-- [ ] Zveřejnit ověřenou aktuální verzi aplikace.
+- [x] Zveřejnit ověřenou aktuální verzi aplikace.
