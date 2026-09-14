@@ -461,7 +461,7 @@ export function downloadIcs(event: CoupleEvent) {
   const end = new Date(start.getTime() + 60 * 60 * 1000);
   const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
   const day = (d: Date) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
-  const esc = (s: string) => s.replace(/([,;\\])/g, "\\").replace(/\n/g, "\\n");
+  const esc = (s: string) => s.replace(/([,;\\])/g, "\\$1").replace(/\n/g, "\\n");
   const when = event.all_day
     ? [`DTSTART;VALUE=DATE:${day(start)}`, `DTEND;VALUE=DATE:${day(new Date(start.getTime() + 86400000))}`]
     : [`DTSTART:${stamp(start)}`, `DTEND:${stamp(end)}`];
