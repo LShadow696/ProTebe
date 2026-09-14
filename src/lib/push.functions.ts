@@ -24,12 +24,12 @@ export const sendPush = createServerFn({ method: "POST" })
     } satisfies SendPushInput;
   })
   .handler(async ({ data, context }) => {
-    const subject = process.env["VAPID_SUBJECT"];
-    const publicKey = process.env["VAPID_PUBLIC_KEY"];
-    const privateKey = process.env["VAPID_PRIVATE_KEY"];
-    if (!subject || !publicKey || !privateKey) {
+    const { getVapidCredentials } = await import("@/lib/vapid.server");
+    const credentials = getVapidCredentials();
+    if (!credentials) {
       return { sent: 0, skipped: "not-configured" as const };
     }
+    const { subject, publicKey, privateKey } = credentials;
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: rows, error } = await supabaseAdmin
@@ -42,6 +42,7 @@ export const sendPush = createServerFn({ method: "POST" })
     const { buildPushPayload } = await import("@block65/webcrypto-web-push");
     const stale: string[] = [];
     let sent = 0;
+    let failed = 0;
 
     for (const row of rows) {
       const subscription = {
@@ -73,11 +74,13 @@ export const sendPush = createServerFn({ method: "POST" })
         if (res.status === 404 || res.status === 410) {
           stale.push(row.endpoint);
         } else if (!res.ok) {
+          failed += 1;
           console.error(`Push failed [${res.status}]: ${await res.text()}`);
         } else {
           sent += 1;
         }
       } catch (e) {
+        failed += 1;
         console.error("Push error", e);
       }
     }
@@ -86,5 +89,5 @@ export const sendPush = createServerFn({ method: "POST" })
       await supabaseAdmin.from("push_subscriptions").delete().in("endpoint", stale);
     }
 
-    return { sent };
+    return { sent, failed };
   });
