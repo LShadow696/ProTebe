@@ -42,6 +42,7 @@ export const sendPush = createServerFn({ method: "POST" })
     const { buildPushPayload } = await import("@block65/webcrypto-web-push");
     const stale: string[] = [];
     let sent = 0;
+    let failed = 0;
 
     for (const row of rows) {
       const subscription = {
