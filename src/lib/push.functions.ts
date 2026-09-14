@@ -73,11 +73,13 @@ export const sendPush = createServerFn({ method: "POST" })
         if (res.status === 404 || res.status === 410) {
           stale.push(row.endpoint);
         } else if (!res.ok) {
+          failed += 1;
           console.error(`Push failed [${res.status}]: ${await res.text()}`);
         } else {
           sent += 1;
         }
       } catch (e) {
+        failed += 1;
         console.error("Push error", e);
       }
     }
@@ -86,5 +88,5 @@ export const sendPush = createServerFn({ method: "POST" })
       await supabaseAdmin.from("push_subscriptions").delete().in("endpoint", stale);
     }
 
-    return { sent };
+    return { sent, failed };
   });
