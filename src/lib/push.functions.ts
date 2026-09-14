@@ -24,12 +24,12 @@ export const sendPush = createServerFn({ method: "POST" })
     } satisfies SendPushInput;
   })
   .handler(async ({ data, context }) => {
-    const subject = process.env["VAPID_SUBJECT"];
-    const publicKey = process.env["VAPID_PUBLIC_KEY"];
-    const privateKey = process.env["VAPID_PRIVATE_KEY"];
-    if (!subject || !publicKey || !privateKey) {
+    const { getVapidCredentials } = await import("@/lib/vapid.server");
+    const credentials = getVapidCredentials();
+    if (!credentials) {
       return { sent: 0, skipped: "not-configured" as const };
     }
+    const { subject, publicKey, privateKey } = credentials;
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: rows, error } = await supabaseAdmin

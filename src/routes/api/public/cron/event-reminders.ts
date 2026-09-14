@@ -44,12 +44,12 @@ export const Route = createFileRoute("/api/public/cron/event-reminders")({
         });
         if (due.length === 0) return Response.json({ sent: 0 });
 
-        const subject = process.env["VAPID_SUBJECT"];
-        const publicKey = process.env["VAPID_PUBLIC_KEY"];
-        const privateKey = process.env["VAPID_PRIVATE_KEY"];
-        if (!subject || !publicKey || !privateKey) {
+        const { getVapidCredentials } = await import("@/lib/vapid.server");
+        const credentials = getVapidCredentials();
+        if (!credentials) {
           return Response.json({ error: "push-not-configured" }, { status: 500 });
         }
+        const { subject, publicKey, privateKey } = credentials;
 
         const { data: subs } = await supabaseAdmin
           .from("push_subscriptions")
