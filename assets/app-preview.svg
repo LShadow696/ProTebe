@@ -1,0 +1,38 @@
+<svg width="1200" height="680" viewBox="0 0 1200 680" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="680" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#09070F"/>
+      <stop offset="0.55" stop-color="#1B1028"/>
+      <stop offset="1" stop-color="#32154D"/>
+    </linearGradient>
+    <linearGradient id="card" x1="375" y1="150" x2="825" y2="570" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#2A183B"/>
+      <stop offset="1" stop-color="#160E22"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(600 310) rotate(90) scale(360 460)">
+      <stop stop-color="#D946EF" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#D946EF" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="24" stdDeviation="28" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+  <rect width="1200" height="680" rx="28" fill="url(#bg)"/>
+  <rect width="1200" height="680" rx="28" fill="url(#glow)"/>
+  <circle cx="140" cy="110" r="2" fill="#F5D0FE" fill-opacity="0.7"/><circle cx="1040" cy="160" r="2" fill="#F5D0FE" fill-opacity="0.55"/><circle cx="1030" cy="540" r="1.5" fill="#F5D0FE" fill-opacity="0.5"/><circle cx="190" cy="550" r="1.5" fill="#F5D0FE" fill-opacity="0.45"/>
+  <text x="54" y="64" fill="#F0ABFC" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="15" font-weight="700" letter-spacing="3">PRO TEBE  ·  PRODUCT PREVIEW</text>
+  <g filter="url(#shadow)">
+    <rect x="375" y="112" width="450" height="470" rx="28" fill="url(#card)" stroke="#F0ABFC" stroke-opacity="0.25"/>
+    <circle cx="600" cy="211" r="42" fill="#D946EF" fill-opacity="0.16" stroke="#F0ABFC" stroke-opacity="0.38"/>
+    <path d="M600 185C585 167 556 179 556 205C556 231 600 250 600 250C600 250 644 231 644 205C644 179 615 167 600 185Z" fill="#F0ABFC" fill-opacity="0.9"/>
+    <text x="600" y="302" text-anchor="middle" fill="#FEF2FF" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="34" font-weight="700">Pro Tebe</text>
+    <text x="600" y="337" text-anchor="middle" fill="#E9D5FF" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="17">Naše soukromá aplikace</text>
+    <text x="425" y="390" fill="#D8B4FE" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="13" font-weight="600">TAJNÝ KÓD</text>
+    <rect x="425" y="404" width="350" height="54" rx="12" fill="#0F0A17" stroke="#C084FC" stroke-opacity="0.4"/>
+    <text x="449" y="438" fill="#A78BFA" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="18" letter-spacing="5">••••••••</text>
+    <rect x="425" y="480" width="350" height="54" rx="12" fill="#D946EF"/>
+    <text x="600" y="514" text-anchor="middle" fill="#FFFFFF" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="17" font-weight="700">Odemknout</text>
+    <text x="600" y="558" text-anchor="middle" fill="#C4B5FD" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="12">Kód stačí zadat jednou, telefon si ho zapamatuje.</text>
+  </g>
+  <text x="600" y="638" text-anchor="middle" fill="#C4B5FD" fill-opacity="0.65" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="13">Private shared space · mobile-first · built for two devices</text>
+</svg>
