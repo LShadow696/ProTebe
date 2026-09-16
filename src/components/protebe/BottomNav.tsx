@@ -1,4 +1,4 @@
-import { CalendarHeart, Heart, Images, MessageCircle, Users } from "lucide-react";
+import { BookHeart, Heart, Images, MessageCircle, Users } from "lucide-react";
 import { audio } from "@/lib/sound";
 
 export type TabId = "home" | "moments" | "chat" | "plan" | "us";
@@ -7,7 +7,7 @@ const TABS: { id: TabId; label: string; icon: typeof Heart }[] = [
   { id: "home", label: "Domů", icon: Heart },
   { id: "moments", label: "Momenty", icon: Images },
   { id: "chat", label: "Vzkazy", icon: MessageCircle },
-  { id: "plan", label: "Plán", icon: CalendarHeart },
+  { id: "plan", label: "Deník", icon: BookHeart },
   { id: "us", label: "My dva", icon: Users },
 ];
 

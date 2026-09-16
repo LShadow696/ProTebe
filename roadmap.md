@@ -10,5 +10,5 @@
 - [x] Ověřit reakce, odpovědi a fotografie ve vzkazech naživo mezi dvěma telefony.
 - [x] Propojit Google účet pro Search Console.
 - [x] Zveřejnit ověřenou aktuální verzi aplikace.
-- [ ] Přidat společný deník s přehledem výročí a časovou osou všech aktivit.
-- [ ] Ověřit deník, filtry a fotografie na mobilní šířce.
+- [x] Přidat společný deník s přehledem výročí a časovou osou všech aktivit.
+- [x] Ověřit deník, filtry a fotografie na mobilní šířce.
