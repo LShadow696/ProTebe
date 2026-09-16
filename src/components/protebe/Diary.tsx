@@ -264,8 +264,8 @@ function TimelineCard({
 }: {
   item: TimelineItem;
   partners: Record<PartnerId, PartnerInfo>;
-  parent?: ChatMessage;
-  imageUrl?: string;
+  parent?: ChatMessage | undefined;
+  imageUrl?: string | undefined;
   expanded: boolean;
   onToggle: () => void;
 }) {
