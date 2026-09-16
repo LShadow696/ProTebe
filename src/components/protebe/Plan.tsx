@@ -54,20 +54,23 @@ export function Plan({
   events,
   wishes,
   loading,
+  diary,
 }: {
   me: PartnerId;
   partners: Record<PartnerId, PartnerInfo>;
   events: CoupleEvent[];
   wishes: Wish[];
   loading?: boolean;
+  diary?: ReactNode;
 }) {
-  const [view, setView] = useState<"calendar" | "wishes">("calendar");
+  const [view, setView] = useState<"diary" | "calendar" | "wishes">(diary ? "diary" : "calendar");
 
   return (
     <section className="space-y-4">
       <div className="glass flex gap-1 rounded-xl p-1">
         {(
           [
+            ...(diary ? [{ id: "diary", label: "Deník", icon: BookHeart } as const] : []),
             { id: "calendar", label: "Kalendář", icon: CalendarDays },
             { id: "wishes", label: "Přání", icon: Gift },
           ] as const
