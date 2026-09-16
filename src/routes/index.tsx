@@ -7,6 +7,7 @@ import { Avatar } from "@/components/protebe/Avatar";
 import { BottomNav, type TabId } from "@/components/protebe/BottomNav";
 import { Chat } from "@/components/protebe/Chat";
 import { Counter } from "@/components/protebe/Counter";
+import { Diary } from "@/components/protebe/Diary";
 import { KissSync } from "@/components/protebe/KissSync";
 import { Lock } from "@/components/protebe/Lock";
 import { Moments } from "@/components/protebe/Moments";
@@ -191,6 +192,22 @@ function App() {
                 events={eventsQuery.data ?? []}
                 wishes={wishesQuery.data ?? []}
                 loading={eventsQuery.isLoading || wishesQuery.isLoading}
+                diary={
+                  <Diary
+                    startDate={settings?.start_date ?? ""}
+                    partners={partners}
+                    moments={momentsQuery.data ?? []}
+                    messages={messagesQuery.data ?? []}
+                    events={eventsQuery.data ?? []}
+                    kisses={kissesQuery.data ?? []}
+                    loading={
+                      momentsQuery.isLoading ||
+                      messagesQuery.isLoading ||
+                      eventsQuery.isLoading ||
+                      kissesQuery.isLoading
+                    }
+                  />
+                }
               />
             )}
 

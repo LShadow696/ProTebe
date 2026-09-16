@@ -98,6 +98,8 @@ export function Plan({
         <div className="glass flex h-40 items-center justify-center rounded-3xl">
           <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
         </div>
+      ) : view === "diary" ? (
+        <>{diary}</>
       ) : view === "calendar" ? (
         <Calendar me={me} partners={partners} events={events} />
       ) : (
