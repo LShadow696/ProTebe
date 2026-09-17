@@ -51,7 +51,7 @@ export const Route = createFileRoute("/")({
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://pwnz.shop/" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "theme-color", content: "#171018" },
+      { name: "theme-color", content: "#130D1C" },
       {
         name: "google-site-verification",
         content: "s8kSOnfW7Q5KBBxvFjqvlDF0Nd8fte_8A-eBVUErkzg",
@@ -118,9 +118,9 @@ function App() {
       <OfflineBanner />
 
       <div className="mx-auto w-full max-w-md px-5">
-        <header className="flex items-end justify-between pb-7 pt-10">
+        <header className="flex items-center justify-between pb-7 pt-[max(2.25rem,env(safe-area-inset-top))]">
           <div>
-            <h1 className="font-serif text-4xl italic leading-none">Pro Tebe</h1>
+            <h1 className="font-serif text-[2.65rem] italic leading-none">Pro Tebe</h1>
             <div className="mt-2 flex items-center gap-2">
               <p className="editorial-label">Jen pro náš vztah</p>
               <SyncIndicator status={syncStatus} />
@@ -131,7 +131,7 @@ function App() {
               type="button"
               onClick={() => setSettingsOpen(true)}
               aria-label="Nastavení"
-              className="rounded-full border border-gold/20 bg-secondary/30 p-2.5 text-gold/75 active:scale-95"
+              className="rounded-xl border border-gold/20 bg-secondary/35 p-2.5 text-gold backdrop-blur-xl active:scale-95"
             >
               <Settings className="h-4 w-4" />
             </button>

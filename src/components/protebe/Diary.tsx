@@ -136,13 +136,13 @@ export function Diary({
 
   return (
     <div className="space-y-5">
-      <section className="glass-strong relative overflow-hidden rounded-2xl p-5">
+      <section className="cosmic-surface relative overflow-hidden rounded-2xl p-5">
         <div className="absolute right-4 top-4 text-gold/20" aria-hidden>
           <Heart className="h-16 w-16" strokeWidth={0.8} />
         </div>
         <p className="editorial-label">Náš příběh</p>
         <div className="relative mt-3 max-w-[80%]">
-          <p className="font-serif text-4xl leading-none">
+          <p className="text-gold-shimmer font-serif text-4xl leading-none">
             {relationship.days.toLocaleString("cs-CZ")} dní spolu
           </p>
           <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
@@ -158,7 +158,7 @@ export function Diary({
         </div>
       </section>
 
-      <section aria-label="Souhrn našeho příběhu" className="grid grid-cols-5 divide-x divide-border rounded-xl border border-border bg-secondary/25 py-3 text-center">
+      <section aria-label="Souhrn našeho příběhu" className="glass grid grid-cols-5 divide-x divide-border rounded-xl py-3 text-center">
         <Stat value={moments.length} label="fotek" />
         <Stat value={messages.length} label="vzkazů" />
         <Stat value={reactions} label="reakcí" />
@@ -173,7 +173,7 @@ export function Diary({
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           placeholder="Hledat v našem příběhu…"
-          className="h-11 w-full rounded-xl border border-input bg-secondary/35 pl-10 pr-10 text-sm outline-none focus:ring-2 focus:ring-ring"
+          className="h-12 w-full rounded-xl border border-input bg-secondary/30 pl-10 pr-10 text-sm outline-none backdrop-blur-xl focus:ring-2 focus:ring-ring"
         />
         {search && (
           <Button
@@ -280,7 +280,7 @@ function TimelineCard({
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.2 }}
-      className="glass relative rounded-xl p-4"
+      className="glass relative rounded-xl p-4 transition-[border-color,box-shadow] hover:border-primary/25 hover:shadow-[0_18px_46px_-30px_var(--primary)]"
     >
       <span className={`absolute -left-[27px] top-5 flex h-5 w-5 items-center justify-center rounded-full border border-border bg-background ${meta.color}`}>
         <Icon className="h-3 w-3" />

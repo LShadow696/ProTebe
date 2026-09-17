@@ -12,3 +12,5 @@
 - [x] Zveřejnit ověřenou aktuální verzi aplikace.
 - [x] Přidat společný deník s přehledem výročí a časovou osou všech aktivit.
 - [x] Ověřit deník, filtry a fotografie na mobilní šířce.
+- [x] Aplikovat vybraný jemný kosmický vzhled napříč aplikací.
+- [x] Ověřit nový vzhled a načítání na mobilní šířce.
