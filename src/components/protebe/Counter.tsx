@@ -53,12 +53,12 @@ export function Counter({
   });
 
   return (
-    <section className="card-soft relative overflow-hidden rounded-2xl p-6 text-left">
+    <section className="cosmic-surface relative overflow-hidden rounded-2xl p-6 text-left">
       <button
         type="button"
         onClick={onEdit}
         aria-label="Upravit datum a jména"
-        className="absolute right-4 top-4 rounded-full border border-gold/20 p-2 text-gold/70 active:scale-95"
+        className="absolute right-4 top-4 rounded-xl border border-gold/20 bg-background/20 p-2 text-gold active:scale-95"
       >
         <Edit3 className="h-4 w-4" />
       </button>
@@ -73,7 +73,7 @@ export function Counter({
         animate={{ scale: 1, opacity: 1 }}
         className="mt-3 flex items-end gap-3"
       >
-        <p className="font-serif text-7xl leading-none text-foreground">{days}</p>
+        <p className="text-gold-shimmer font-serif text-7xl leading-none">{days}</p>
         <p className="mb-1 font-serif text-2xl italic text-foreground/80">
           {days === 1 ? "den" : days >= 2 && days <= 4 ? "dny" : "dní"}
         </p>
@@ -118,7 +118,7 @@ export function Counter({
         </div>
         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-background/60">
           <motion.div
-            className="h-full rounded-full bg-primary"
+            className="cosmic-button h-full rounded-full"
             initial={{ width: 0 }}
             animate={{ width: `${progress}%` }}
             transition={{ duration: 0.8 }}

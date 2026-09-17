@@ -21,8 +21,8 @@ export function BottomNav({
   unread?: number;
 }) {
   return (
-    <nav className="safe-bottom fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-background/90 backdrop-blur-2xl">
-      <div className="mx-auto flex h-20 max-w-md items-center px-5">
+    <nav className="safe-bottom fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-background/78 backdrop-blur-2xl">
+      <div className="mx-auto flex h-[4.75rem] max-w-md items-center px-3">
         {TABS.map((tab) => {
           const isActive = active === tab.id;
           return (
@@ -33,17 +33,17 @@ export function BottomNav({
                 audio.haptic(15);
                 onChange(tab.id);
               }}
-              className={`relative flex h-16 flex-1 flex-col items-center justify-center gap-1.5 text-[9px] font-semibold uppercase transition-colors ${
-                isActive ? "text-gold" : "text-muted-foreground/55"
+              className={`relative flex h-14 flex-1 flex-col items-center justify-center gap-1 text-[9px] font-semibold uppercase transition-all ${
+                isActive ? "text-primary" : "text-muted-foreground/65"
               }`}
             >
-              <tab.icon className={`h-5 w-5 ${isActive && tab.id === "home" ? "fill-gold/20" : ""}`} />
+              <tab.icon className={`h-5 w-5 ${isActive && tab.id === "home" ? "fill-primary/25" : ""}`} />
               {tab.label}
               {tab.id === "chat" && unread ? (
                 <span className="absolute right-1/4 top-2 h-2 w-2 rounded-full bg-primary" />
               ) : null}
               {isActive && (
-                <span className="absolute top-1 h-1.5 w-1.5 rounded-full bg-gold shadow-[0_0_8px_var(--gold)]" />
+                <span className="absolute top-0 h-0.5 w-8 rounded-full bg-primary shadow-[0_0_12px_var(--primary)]" />
               )}
             </button>
           );
