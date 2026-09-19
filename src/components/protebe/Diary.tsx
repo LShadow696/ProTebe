@@ -272,7 +272,7 @@ function TimelineCard({
   const meta = itemMeta(item);
   const Icon = meta.icon;
   const author = "author" in item ? partners[item.author] : undefined;
-  const isLongMessage = item.type === "message" && (item.message.body?.length ?? 0) > 180;
+  const isLongMessage = item.type === "message" && ((item.message.body?.length ?? 0) > 180 || (item.message.body?.split("\n").length ?? 1) > 4);
 
   return (
     <motion.article
