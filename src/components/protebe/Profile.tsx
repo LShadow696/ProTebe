@@ -1,8 +1,6 @@
-import { useEffect, useState } from "react";
-import { Bell, BellRing, Facebook, Instagram, LogOut, Settings, UserCheck } from "lucide-react";
+import { Facebook, Instagram, LogOut, Settings, UserCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
-  askNotificationPermission,
   isOnline,
   OTHER,
   type PartnerId,
@@ -11,13 +9,14 @@ import {
 } from "@/lib/couple";
 import { Avatar } from "./Avatar";
 import { AvatarPicker } from "./AvatarPicker";
+import { PushToggle } from "./PushToggle";
 
 export function Profile({
   me,
   partners,
   presence,
   momentsCount,
-  notesCount,
+  messagesCount,
   onSwitch,
   onOpenSettings,
   onChanged,
@@ -26,22 +25,11 @@ export function Profile({
   partners: Record<PartnerId, PartnerInfo>;
   presence: Presence[];
   momentsCount: number;
-  notesCount: number;
+  messagesCount: number;
   onSwitch: (id: PartnerId) => void;
   onOpenSettings: () => void;
   onChanged: () => void;
 }) {
-
-  const [permission, setPermission] = useState<string>("default");
-
-  useEffect(() => {
-    if (typeof window !== "undefined" && "Notification" in window) {
-      setPermission(Notification.permission);
-    } else {
-      setPermission("unsupported");
-    }
-  }, []);
-
   const ids: PartnerId[] = ["frantisek", "michaela"];
 
   return (
