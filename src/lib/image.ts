@@ -1,5 +1,15 @@
 // Client-side image compression so photos sync fast on mobile data.
 
+/** Udělá z blobu data URL (používá se pro profilové fotky). */
+export async function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
 /** Načte obrázek z URL a udělá z něj malý data URL (pro AI popisek). */
 export async function urlToSmallDataUrl(url: string, maxSide = 640): Promise<string> {
   const img = await new Promise<HTMLImageElement>((resolve, reject) => {

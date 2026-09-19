@@ -1,8 +1,6 @@
-import { useEffect, useState } from "react";
-import { Bell, BellRing, Facebook, Instagram, LogOut, Settings, UserCheck } from "lucide-react";
+import { Facebook, Instagram, LogOut, Settings, UserCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
-  askNotificationPermission,
   isOnline,
   OTHER,
   type PartnerId,
@@ -11,13 +9,14 @@ import {
 } from "@/lib/couple";
 import { Avatar } from "./Avatar";
 import { AvatarPicker } from "./AvatarPicker";
+import { PushToggle } from "./PushToggle";
 
 export function Profile({
   me,
   partners,
   presence,
   momentsCount,
-  notesCount,
+  messagesCount,
   onSwitch,
   onOpenSettings,
   onChanged,
@@ -26,22 +25,11 @@ export function Profile({
   partners: Record<PartnerId, PartnerInfo>;
   presence: Presence[];
   momentsCount: number;
-  notesCount: number;
+  messagesCount: number;
   onSwitch: (id: PartnerId) => void;
   onOpenSettings: () => void;
   onChanged: () => void;
 }) {
-
-  const [permission, setPermission] = useState<string>("default");
-
-  useEffect(() => {
-    if (typeof window !== "undefined" && "Notification" in window) {
-      setPermission(Notification.permission);
-    } else {
-      setPermission("unsupported");
-    }
-  }, []);
-
   const ids: PartnerId[] = ["frantisek", "michaela"];
 
   return (
@@ -78,7 +66,7 @@ export function Profile({
             </p>
           </div>
           <div className="py-3">
-            <p className="font-serif text-xl">{notesCount}</p>
+            <p className="font-serif text-xl">{messagesCount}</p>
             <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
               vzkazů
             </p>
@@ -139,28 +127,9 @@ export function Profile({
           onClick={onOpenSettings}
           className="flex w-full items-center gap-2 rounded-xl bg-secondary/40 px-4 py-3 text-sm active:scale-95"
         >
-          <Settings className="h-4 w-4 text-gold" /> Jména, fotky, datum
+          <Settings className="h-4 w-4 text-gold" /> Jména, datum, odkazy
         </button>
 
-        <button
-          type="button"
-          disabled={permission === "granted" || permission === "unsupported"}
-          onClick={async () => setPermission(await askNotificationPermission())}
-          className="flex w-full items-center gap-2 rounded-xl bg-secondary/40 px-4 py-3 text-sm active:scale-95 disabled:opacity-60"
-        >
-          {permission === "granted" ? (
-            <BellRing className="h-4 w-4 text-emerald-400" />
-          ) : (
-            <Bell className="h-4 w-4 text-gold" />
-          )}
-          {permission === "granted"
-            ? "Upozornění jsou zapnutá"
-            : permission === "denied"
-              ? "Upozornění zakázána v prohlížeči"
-              : permission === "unsupported"
-                ? "Upozornění tento prohlížeč nepodporuje"
-                : "Zapnout upozornění"}
-        </button>
 
         <button
           type="button"
@@ -170,6 +139,8 @@ export function Profile({
           <LogOut className="h-4 w-4" /> Zamknout aplikaci
         </button>
       </div>
+
+      <PushToggle />
 
       <p className="pb-4 text-center text-[11px] text-muted-foreground">
         Pro Tebe · jen pro nás dva

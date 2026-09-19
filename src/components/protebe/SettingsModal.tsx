@@ -1,12 +1,9 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { motion } from "motion/react";
-import { Loader2, Upload, X } from "lucide-react";
+import { Loader2, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { compressImage } from "@/lib/image";
 import type { CoupleSettings, PartnerId, PartnerInfo } from "@/lib/couple";
 import { Avatar } from "./Avatar";
-import { PushToggle } from "./PushToggle";
-
 
 export function SettingsModal({
   settings,
@@ -79,15 +76,7 @@ export function SettingsModal({
           />
         </div>
 
-        <PushToggle />
-
-
-        <PartnerFields
-          id="frantisek"
-          value={a}
-          onChange={setA}
-          title="On"
-        />
+        <PartnerFields id="frantisek" value={a} onChange={setA} title="On" />
         <PartnerFields id="michaela" value={b} onChange={setB} title="Ona" />
 
         {error && <p className="mt-3 text-center text-xs text-destructive">{error}</p>}
@@ -116,26 +105,6 @@ function PartnerFields({
   onChange: (info: PartnerInfo) => void;
   title: string;
 }) {
-  const fileInput = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);
-
-  const pickAvatar = async (file: File | undefined) => {
-    if (!file) return;
-    setBusy(true);
-    try {
-      const { blob } = await compressImage(file, 400, 0.8);
-      const dataUrl = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result as string);
-        reader.onerror = reject;
-        reader.readAsDataURL(blob);
-      });
-      onChange({ ...value, avatarUrl: dataUrl });
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const field = (
     label: string,
     key: keyof PartnerInfo,
@@ -162,25 +131,9 @@ function PartnerFields({
         <Avatar partner={id} info={value} size="lg" />
         <div>
           <p className="font-serif text-lg">{title}</p>
-          <button
-            type="button"
-            onClick={() => fileInput.current?.click()}
-            className="mt-1 flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs active:scale-95"
-          >
-            {busy ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Upload className="h-3.5 w-3.5" />
-            )}
-            Změnit fotku
-          </button>
-          <input
-            ref={fileInput}
-            type="file"
-            accept="image/*"
-            hidden
-            onChange={(e) => pickAvatar(e.target.files?.[0])}
-          />
+          <p className="mt-1 text-[11px] text-muted-foreground">
+            Fotku změníš v záložce „My dva“ — uloží se hned.
+          </p>
         </div>
       </div>
       {field("Jméno", "name")}
