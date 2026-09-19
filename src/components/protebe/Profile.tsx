@@ -66,7 +66,7 @@ export function Profile({
             </p>
           </div>
           <div className="py-3">
-            <p className="font-serif text-xl">{notesCount}</p>
+            <p className="font-serif text-xl">{messagesCount}</p>
             <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
               vzkazů
             </p>
@@ -128,26 +128,6 @@ export function Profile({
           className="flex w-full items-center gap-2 rounded-xl bg-secondary/40 px-4 py-3 text-sm active:scale-95"
         >
           <Settings className="h-4 w-4 text-gold" /> Jména, fotky, datum
-        </button>
-
-        <button
-          type="button"
-          disabled={permission === "granted" || permission === "unsupported"}
-          onClick={async () => setPermission(await askNotificationPermission())}
-          className="flex w-full items-center gap-2 rounded-xl bg-secondary/40 px-4 py-3 text-sm active:scale-95 disabled:opacity-60"
-        >
-          {permission === "granted" ? (
-            <BellRing className="h-4 w-4 text-emerald-400" />
-          ) : (
-            <Bell className="h-4 w-4 text-gold" />
-          )}
-          {permission === "granted"
-            ? "Upozornění jsou zapnutá"
-            : permission === "denied"
-              ? "Upozornění zakázána v prohlížeči"
-              : permission === "unsupported"
-                ? "Upozornění tento prohlížeč nepodporuje"
-                : "Zapnout upozornění"}
         </button>
 
         <button
