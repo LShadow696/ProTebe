@@ -1,18 +1,8 @@
 import { useRef, useState } from "react";
 import { Camera, ImagePlus, Loader2, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { compressImage } from "@/lib/image";
+import { blobToDataUrl, compressImage } from "@/lib/image";
 import type { PartnerId, PartnerInfo } from "@/lib/couple";
-
-
-async function toDataUrl(blob: Blob) {
-  return new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = reject;
-    reader.readAsDataURL(blob);
-  });
-}
 
 /** Nahrání profilové fotky, která se hned uloží do společné databáze. */
 export function AvatarPicker({
@@ -56,7 +46,7 @@ export function AvatarPicker({
     setError(null);
     try {
       const { blob } = await compressImage(file, 512, 0.82);
-      const dataUrl = await toDataUrl(blob);
+      const dataUrl = await blobToDataUrl(blob);
       await persist(dataUrl);
     } catch {
       setBusy(false);
