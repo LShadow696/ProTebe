@@ -127,8 +127,9 @@ export function Profile({
           onClick={onOpenSettings}
           className="flex w-full items-center gap-2 rounded-xl bg-secondary/40 px-4 py-3 text-sm active:scale-95"
         >
-          <Settings className="h-4 w-4 text-gold" /> Jména, fotky, datum
+          <Settings className="h-4 w-4 text-gold" /> Jména, datum, odkazy
         </button>
+
 
         <button
           type="button"
@@ -138,6 +139,8 @@ export function Profile({
           <LogOut className="h-4 w-4" /> Zamknout aplikaci
         </button>
       </div>
+
+      <PushToggle />
 
       <p className="pb-4 text-center text-[11px] text-muted-foreground">
         Pro Tebe · jen pro nás dva
