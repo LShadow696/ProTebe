@@ -44,6 +44,20 @@ const REMIND_OPTIONS: { value: number; label: string }[] = [
   { value: 10080, label: "Týden předem" },
 ];
 
+/** Popisky všech druhů záznamů — včetně těch, které vytvoří AI asistent. */
+const KIND_LABELS: Record<string, string> = {
+  event: "Událost",
+  reminder: "Připomínka",
+  countdown: "Odpočet",
+  date: "Rande",
+  anniversary: "Výročí",
+  task: "Úkol",
+};
+
+export function kindLabel(kind: string): string {
+  return KIND_LABELS[kind] ?? "Událost";
+}
+
 export function remindLabel(minutes: number): string | null {
   if (minutes < 0) return null;
   return REMIND_OPTIONS.find((o) => o.value === minutes)?.label ?? null;

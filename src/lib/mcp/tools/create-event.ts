@@ -16,8 +16,8 @@ export default defineTool({
     notes: z.string().describe("Optional details.").optional(),
     allDay: z.boolean().describe("True for an all-day entry.").optional(),
     kind: z
-      .enum(["date", "anniversary", "task", "reminder"])
-      .describe("Type of entry (default date).")
+      .enum(["event", "reminder", "countdown", "date", "anniversary", "task"])
+      .describe("Type of entry (default event).")
       .optional(),
     remindMinutes: z
       .number()
@@ -44,7 +44,7 @@ export default defineTool({
         notes: input.notes?.trim() || null,
         starts_at: starts.toISOString(),
         all_day: input.allDay ?? false,
-        kind: input.kind ?? "date",
+        kind: input.kind ?? "event",
         remind_minutes: Math.min(Math.max(input.remindMinutes ?? 60, 0), 10080),
       })
       .select("id, title, starts_at, kind, remind_minutes")
