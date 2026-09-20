@@ -109,6 +109,7 @@ function App() {
   }
 
   const settings = settingsQuery.data;
+  const settingsFailed = settingsQuery.isError && !settings;
 
   return (
     <main className="relative min-h-[100dvh] overflow-hidden pb-24">
@@ -154,6 +155,20 @@ function App() {
                     startDate={settings.start_date}
                     onEdit={() => setSettingsOpen(true)}
                   />
+                ) : settingsFailed ? (
+                  <div className="card-soft rounded-2xl p-6 text-center">
+                    <p className="font-serif text-xl italic">Nepodařilo se načíst naše data</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Zkontroluj připojení a zkus to znovu.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => void settingsQuery.refetch()}
+                      className="mt-4 inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground active:scale-95"
+                    >
+                      <RefreshCw className="h-4 w-4" /> Zkusit znovu
+                    </button>
+                  </div>
                 ) : (
                   <SkeletonCard />
                 )}

@@ -180,12 +180,14 @@
             "kind": {
               "type": "string",
               "enum": [
+                "event",
+                "reminder",
+                "countdown",
                 "date",
                 "anniversary",
-                "task",
-                "reminder"
+                "task"
               ],
-              "description": "Type of entry (default date)."
+              "description": "Type of entry (default event)."
             },
             "remindMinutes": {
               "type": "integer",

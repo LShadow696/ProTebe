@@ -689,7 +689,7 @@ export function useAddEvent() {
 export function useAddWish() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (wish: Pick<Wish, "title" | "author">) => {
+    mutationFn: async (wish: Pick<Wish, "title" | "author"> & { note?: string | null }) => {
       const { data, error } = await supabase.from("wishes").insert(wish).select().single();
       if (error) throw error;
       return data;

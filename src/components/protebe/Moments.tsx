@@ -81,25 +81,45 @@ export function Moments({
 
   const toggleFavorite = async (moment: Moment) => {
     audio.haptic(25);
-    await supabase.from("moments").update({ favorite: !moment.favorite }).eq("id", moment.id);
+    setError(null);
+    const { error: err } = await supabase
+      .from("moments")
+      .update({ favorite: !moment.favorite })
+      .eq("id", moment.id);
+    if (err) setError("Oblíbenou fotku se nepodařilo uložit.");
     onChanged();
   };
 
   const remove = async (moment: Moment) => {
     audio.haptic(60);
+    setError(null);
     await supabase.storage.from(BUCKET).remove([moment.storage_path]);
-    await supabase.from("moments").delete().eq("id", moment.id);
+    const { error: err } = await supabase.from("moments").delete().eq("id", moment.id);
+    if (err) {
+      setError("Fotku se nepodařilo smazat.");
+      return;
+    }
     setOpen(null);
     onChanged();
   };
 
   const saveCaption = async (moment: Moment, caption: string) => {
-    await supabase.from("moments").update({ caption }).eq("id", moment.id);
+    setError(null);
+    const { error: err } = await supabase
+      .from("moments")
+      .update({ caption })
+      .eq("id", moment.id);
+    if (err) setError("Popisek se nepodařilo uložit.");
     onChanged();
   };
 
   const saveDetails = async (moment: Moment, caption: string, location: string) => {
-    await supabase.from("moments").update({ caption, location }).eq("id", moment.id);
+    setError(null);
+    const { error: err } = await supabase
+      .from("moments")
+      .update({ caption, location })
+      .eq("id", moment.id);
+    if (err) setError("Popisek a místo se nepodařilo uložit.");
     onChanged();
   };
 
