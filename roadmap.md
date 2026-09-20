@@ -25,7 +25,9 @@
 - [x] Chyby při ukládání oblíbených, mazání a popisků fotek se teď zobrazí.
 - [x] Když se nepodaří načíst data, ukáže se hlášení s tlačítkem „Zkusit znovu".
 
+- [x] Stará nepoužívaná tabulka vzkazů i s testovacím záznamem smazána.
+- [x] Zveřejněna aktuální verze.
+
 ## Zbývá
 
-- [ ] Zveřejnit aktuální verzi a na obou telefonech znovu zapnout upozornění v My dva.
-- [ ] Nepoužívaná stará tabulka „notes" v databázi (kopie vzkazů) — smazání jen ručně v SQL editoru.
+- [ ] Na obou telefonech znovu zapnout upozornění v My dva (staré přihlášení k upozorněním už neplatí).

@@ -205,30 +205,6 @@ export type Database = {
         }
         Relationships: []
       }
-      notes: {
-        Row: {
-          author: string
-          body: string
-          created_at: string
-          id: string
-          read_at: string | null
-        }
-        Insert: {
-          author?: string
-          body: string
-          created_at?: string
-          id?: string
-          read_at?: string | null
-        }
-        Update: {
-          author?: string
-          body?: string
-          created_at?: string
-          id?: string
-          read_at?: string | null
-        }
-        Relationships: []
-      }
       presence: {
         Row: {
           last_seen: string
