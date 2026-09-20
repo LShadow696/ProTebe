@@ -109,6 +109,7 @@ function App() {
   }
 
   const settings = settingsQuery.data;
+  const settingsFailed = settingsQuery.isError && !settings;
 
   return (
     <main className="relative min-h-[100dvh] overflow-hidden pb-24">
