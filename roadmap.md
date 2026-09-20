@@ -1,16 +1,31 @@
 # Roadmap
 
-- [x] Prověřit synchronizaci všech společných dat mezi telefony.
-- [x] Doplnit obnovu dat po návratu aplikace do popředí a po obnovení připojení.
-- [x] Zpřesnit stav připojení druhého telefonu a viditelné potvrzení synchronizace.
-- [x] Ověřit změny dvěma souběžnými mobilními relacemi.
-- [x] Napojit společné nastavení dotazů (obnova při návratu i po připojení).
-- [x] Uložit poslední data do telefonu, aby appka fungovala i offline.
-- [x] Odeslat změny provedené offline automaticky po připojení.
-- [x] Ověřit reakce, odpovědi a fotografie ve vzkazech naživo mezi dvěma telefony.
-- [x] Propojit Google účet pro Search Console.
-- [x] Zveřejnit ověřenou aktuální verzi aplikace.
-- [x] Přidat společný deník s přehledem výročí a časovou osou všech aktivit.
-- [x] Ověřit deník, filtry a fotografie na mobilní šířce.
-- [x] Aplikovat vybraný jemný kosmický vzhled napříč aplikací.
-- [x] Ověřit nový vzhled a načítání na mobilní šířce.
+## Hotovo (audit 19. 9. 2026)
+
+- [x] Zámek aplikace společným kódem, volba „kdo drží telefon".
+- [x] Počítadlo vztahu s milníky.
+- [x] Momenty: fotky z galerie i fotoaparátu, oblíbené, mazání, popisek, místo.
+- [x] AI pomoc u fotek — popisek a odhad místa.
+- [x] Vzkazy: text, fotky, odpovědi, reakce, přečteno, odznak nepřečtených.
+- [x] Deník: jedna časová osa všeho + výročí, filtry a hledání.
+- [x] Kalendář: události, druhy, připomínky, export do kalendáře telefonu.
+- [x] Přání: seznam s detailem, splněno, mazání.
+- [x] Pusinky, objetí a šťouchnutí naživo + kdo je online.
+- [x] Upozornění na telefon i při zavřené aplikaci (připomínky událostí).
+- [x] Synchronizace mezi telefony v reálném čase, offline režim a obnova dat.
+- [x] Vlastní ikona, přidání na plochu, Google Search Console, mapa stránek.
+
+## Úklid a doplnění (19. 9. 2026)
+
+- [x] Nahrávání profilové fotky jen na jednom místě (My dva) — ze Nastavení odebráno.
+- [x] Zapínání upozornění jen jedním přepínačem v My dva (odebrán druhý, zavádějící).
+- [x] Sjednocena příprava fotek do jedné společné funkce.
+- [x] Doplněno pole „detail" u přání (dosud šlo vyplnit jen přes AI asistenta).
+- [x] U událostí se zobrazuje druh záznamu a rozumí i záznamům od AI asistenta.
+- [x] Chyby při ukládání oblíbených, mazání a popisků fotek se teď zobrazí.
+- [x] Když se nepodaří načíst data, ukáže se hlášení s tlačítkem „Zkusit znovu".
+
+## Zbývá
+
+- [ ] Zveřejnit aktuální verzi a na obou telefonech znovu zapnout upozornění v My dva.
+- [ ] Nepoužívaná stará tabulka „notes" v databázi (kopie vzkazů) — smazání jen ručně v SQL editoru.
