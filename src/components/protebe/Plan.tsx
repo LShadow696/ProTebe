@@ -522,6 +522,9 @@ function Wishes({
                 <p className={`truncate text-sm ${wish.done ? "line-through opacity-70" : ""}`}>
                   {wish.title}
                 </p>
+                {wish.note && (
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">{wish.note}</p>
+                )}
                 <p className="truncate text-[10px] text-muted-foreground">
                   {partners[wish.author].name}
                   {wish.done_at ? ` · Splněno ${formatRelative(wish.done_at)}` : ""}
