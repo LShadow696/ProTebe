@@ -434,7 +434,8 @@ function Wishes({
   wishes: Wish[];
 }) {
   const [title, setTitle] = useState("");
-  
+  const [note, setNote] = useState("");
+
   const addWish = useAddWish();
   const toggleWish = useToggleWish();
   const deleteWish = useDeleteWish();
@@ -445,11 +446,12 @@ function Wishes({
   const add = async () => {
     const text = title.trim();
     if (!text || addWish.isPending) return;
-    
-    addWish.mutate({ title: text, author: me }, {
+
+    addWish.mutate({ title: text, note: note.trim() || null, author: me }, {
       onSuccess: () => {
         audio.haptic(25);
         setTitle("");
+        setNote("");
         pushToPartner(me, "Nové přání ✨", `${partners[me].name}: ${text}`, "wish");
       }
     });
@@ -457,24 +459,36 @@ function Wishes({
 
   return (
     <div className="space-y-4">
-      <div className="flex gap-2">
-        <input
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && void add()}
-          placeholder="Co si spolu přejeme?"
-          className="glass flex-1 rounded-2xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-ring"
-        />
-        <button
-          type="button"
-          onClick={add}
-          disabled={addWish.isPending || title.trim().length === 0}
-          aria-label="Přidat přání"
-          className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground active:scale-95 disabled:opacity-50"
-        >
-          {addWish.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-        </button>
+      <div className="space-y-2">
+        <div className="flex gap-2">
+          <input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && void add()}
+            placeholder="Co si spolu přejeme?"
+            className="glass flex-1 rounded-2xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-ring"
+          />
+          <button
+            type="button"
+            onClick={add}
+            disabled={addWish.isPending || title.trim().length === 0}
+            aria-label="Přidat přání"
+            className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground active:scale-95 disabled:opacity-50"
+          >
+            {addWish.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+          </button>
+        </div>
+        {title.trim().length > 0 && (
+          <input
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && void add()}
+            placeholder="Detail (nepovinné) — kde, kdy, proč"
+            className="glass w-full rounded-2xl px-4 py-2.5 text-xs outline-none focus:ring-2 focus:ring-ring"
+          />
+        )}
       </div>
+
 
       {wishes.length === 0 ? (
         <div className="glass rounded-2xl p-8 text-center">
