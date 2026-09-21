@@ -1,0 +1,124 @@
+import { useState } from "react";
+import { motion } from "motion/react";
+import { Check, Loader2, Plus, Sparkle, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  formatRelative,
+  useAddWish,
+  useDeleteWish,
+  useToggleWish,
+  type PartnerId,
+  type PartnerInfo,
+  type Wish,
+} from "@/lib/couple";
+import { pushToPartner } from "@/lib/push";
+import { audio } from "@/lib/sound";
+
+export function Wishes({ me, partners, wishes, loading }: {
+  me: PartnerId;
+  partners: Record<PartnerId, PartnerInfo>;
+  wishes: Wish[];
+  loading?: boolean;
+}) {
+  const [title, setTitle] = useState("");
+  const [note, setNote] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const addWish = useAddWish();
+  const toggleWish = useToggleWish();
+  const deleteWish = useDeleteWish();
+  const open = wishes.filter((wish) => !wish.done);
+  const done = wishes.filter((wish) => wish.done);
+
+  const add = () => {
+    const text = title.trim();
+    if (!text || addWish.isPending) return;
+    setError(null);
+    addWish.mutate(
+      { title: text, note: note.trim() || null, author: me },
+      {
+        onSuccess: () => {
+          audio.haptic(25);
+          setTitle("");
+          setNote("");
+          pushToPartner(me, "Nové přání ✨", `${partners[me].name}: ${text}`, "wish");
+        },
+        onError: () => setError("Přání se nepodařilo uložit. Zkus to prosím znovu."),
+      },
+    );
+  };
+
+  return (
+    <section className="space-y-4" aria-labelledby="wishes-title">
+      <div>
+        <p className="editorial-label">Jen pro nás dva</p>
+        <h2 id="wishes-title" className="mt-1 font-serif text-3xl italic">Naše přání</h2>
+      </div>
+
+      <div className="card-soft space-y-3 rounded-2xl p-4">
+        <label htmlFor="wish-title" className="text-xs font-medium text-muted-foreground">Co chceme spolu zažít?</label>
+        <input
+          id="wish-title"
+          value={title}
+          onChange={(event) => setTitle(event.target.value)}
+          enterKeyHint="next"
+          placeholder="Třeba víkend u moře"
+          className="h-12 w-full rounded-xl border border-input bg-background/35 px-4 text-base outline-none focus:ring-2 focus:ring-ring"
+        />
+        <input
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+          onKeyDown={(event) => event.key === "Enter" && add()}
+          enterKeyHint="done"
+          placeholder="Detail (nepovinné)"
+          className="h-12 w-full rounded-xl border border-input bg-background/35 px-4 text-base outline-none focus:ring-2 focus:ring-ring"
+        />
+        {error && <p className="text-xs text-destructive">{error}</p>}
+        <Button type="button" onClick={add} disabled={addWish.isPending || title.trim().length === 0} className="h-12 w-full rounded-xl">
+          {addWish.isPending ? <Loader2 className="animate-spin" /> : <Plus />} Přidat přání
+        </Button>
+      </div>
+
+      {loading && wishes.length === 0 ? (
+        <div className="card-soft flex h-40 items-center justify-center rounded-2xl"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
+      ) : wishes.length === 0 ? (
+        <div className="card-soft rounded-2xl p-8 text-center">
+          <Sparkle className="mx-auto h-8 w-8 text-gold" />
+          <p className="mt-3 font-serif text-lg">Seznam přání je prázdný</p>
+          <p className="mt-1 text-xs text-muted-foreground">Napiš sem všechno, co spolu chcete zažít.</p>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {[...open, ...done].map((wish) => (
+            <motion.article key={wish.id} layout className={`glass grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl p-3 ${wish.done ? "opacity-60" : ""}`}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => { audio.haptic(20); toggleWish.mutate(wish); }}
+                aria-label={wish.done ? "Vrátit mezi nesplněná" : "Označit jako splněné"}
+                className={`h-11 w-11 rounded-full border ${wish.done ? "border-primary bg-primary/20 text-primary" : "border-border text-muted-foreground"}`}
+              >
+                <Check />
+              </Button>
+              <div className="min-w-0">
+                <p className={`break-words text-sm ${wish.done ? "line-through opacity-70" : ""}`}>{wish.title}</p>
+                {wish.note && <p className="mt-1 break-words text-xs text-muted-foreground">{wish.note}</p>}
+                <p className="mt-1 truncate text-[11px] text-muted-foreground">{partners[wish.author].name}{wish.done_at ? ` · Splněno ${formatRelative(wish.done_at)}` : ""}</p>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => { audio.haptic(50); deleteWish.mutate(wish.id); }}
+                aria-label="Smazat přání"
+                className="h-11 w-11 text-muted-foreground"
+              >
+                <Trash2 />
+              </Button>
+            </motion.article>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}

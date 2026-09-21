@@ -7,9 +7,7 @@
 - [x] Momenty: fotky z galerie i fotoaparátu, oblíbené, mazání, popisek, místo.
 - [x] AI pomoc u fotek — popisek a odhad místa.
 - [x] Vzkazy: text, fotky, odpovědi, reakce, přečteno, odznak nepřečtených.
-- [x] Deník: jedna časová osa všeho + výročí, filtry a hledání.
-- [x] Kalendář: události, druhy, připomínky, export do kalendáře telefonu.
-- [x] Přání: seznam s detailem, splněno, mazání.
+- [x] Přání: samostatný sdílený seznam s detailem, splněno a mazáním.
 - [x] Pusinky, objetí a šťouchnutí naživo + kdo je online.
 - [x] Upozornění na telefon i při zavřené aplikaci (připomínky událostí).
 - [x] Synchronizace mezi telefony v reálném čase, offline režim a obnova dat.
@@ -31,3 +29,10 @@
 ## Zbývá
 
 - [ ] Na obou telefonech znovu zapnout upozornění v My dva (staré přihlášení k upozorněním už neplatí).
+
+## Mobilní úpravy (21. 9. 2026)
+
+- [x] Odstraněn Deník a kalendář; zachována samostatná Přání.
+- [x] Větší dotykové plochy a kompaktní spodní nabídka pro ovládání jednou rukou.
+- [x] Bezpečné okraje pro iPhone, stabilní výška obrazovky a formuláře bez automatického přiblížení.
+- [ ] Ověřit všechny hlavní obrazovky na mobilní šířce a s otevřenou klávesnicí.
