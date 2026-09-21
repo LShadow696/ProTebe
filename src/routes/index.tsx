@@ -7,16 +7,14 @@ import { Avatar } from "@/components/protebe/Avatar";
 import { BottomNav, type TabId } from "@/components/protebe/BottomNav";
 import { Chat } from "@/components/protebe/Chat";
 import { Counter } from "@/components/protebe/Counter";
-import { Diary } from "@/components/protebe/Diary";
 import { KissSync } from "@/components/protebe/KissSync";
 import { Lock } from "@/components/protebe/Lock";
 import { Moments } from "@/components/protebe/Moments";
-import { Plan } from "@/components/protebe/Plan";
 import { Profile } from "@/components/protebe/Profile";
 import { SettingsModal } from "@/components/protebe/SettingsModal";
+import { Wishes } from "@/components/protebe/Wishes";
 import {
   useCoupleSession,
-  useEvents,
   useIdentity,
   useKisses,
   useMessages,
@@ -91,7 +89,6 @@ function App() {
   const messagesQuery = useMessages(true);
   const kissesQuery = useKisses(true);
   const presenceQuery = usePresence(true, identity);
-  const eventsQuery = useEvents(true);
   const wishesQuery = useWishes(true);
 
   const refresh = (key: string) => queryClient.invalidateQueries({ queryKey: [key] });
@@ -112,27 +109,27 @@ function App() {
   const settingsFailed = settingsQuery.isError && !settings;
 
   return (
-    <main className="relative min-h-[100dvh] overflow-hidden pb-24">
+    <main className="relative min-h-[100dvh] overflow-x-hidden pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
       <div className="glow-top pointer-events-none fixed inset-0 -z-10" />
       <div className="glow-bottom pointer-events-none fixed inset-0 -z-10" />
 
       <OfflineBanner />
 
-      <div className="mx-auto w-full max-w-md px-5">
-        <header className="flex items-center justify-between pb-7 pt-[max(2.25rem,env(safe-area-inset-top))]">
-          <div>
-            <h1 className="font-serif text-[2.65rem] italic leading-none">Pro Tebe</h1>
-            <div className="mt-2 flex items-center gap-2">
+      <div className="mx-auto w-full max-w-md px-4 sm:px-5">
+        <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 pb-6 pt-[max(1rem,env(safe-area-inset-top))]">
+          <div className="min-w-0">
+            <h1 className="truncate font-serif text-[2.35rem] italic leading-none">Pro Tebe</h1>
+            <div className="mt-2 flex min-w-0 items-center gap-2">
               <p className="editorial-label">Jen pro náš vztah</p>
               <SyncIndicator status={syncStatus} />
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={() => setSettingsOpen(true)}
               aria-label="Nastavení"
-              className="rounded-xl border border-gold/20 bg-secondary/35 p-2.5 text-gold backdrop-blur-xl active:scale-95"
+              className="flex h-11 w-11 items-center justify-center rounded-xl border border-gold/20 bg-secondary/35 text-gold backdrop-blur-xl active:scale-95"
             >
               <Settings className="h-4 w-4" />
             </button>
@@ -200,29 +197,12 @@ function App() {
             )}
 
 
-            {tab === "plan" && (
-              <Plan
+            {tab === "wishes" && (
+              <Wishes
                 me={identity}
                 partners={partners}
-                events={eventsQuery.data ?? []}
                 wishes={wishesQuery.data ?? []}
-                loading={eventsQuery.isLoading || wishesQuery.isLoading}
-                diary={
-                  <Diary
-                    startDate={settings?.start_date ?? ""}
-                    partners={partners}
-                    moments={momentsQuery.data ?? []}
-                    messages={messagesQuery.data ?? []}
-                    events={eventsQuery.data ?? []}
-                    kisses={kissesQuery.data ?? []}
-                    loading={
-                      momentsQuery.isLoading ||
-                      messagesQuery.isLoading ||
-                      eventsQuery.isLoading ||
-                      kissesQuery.isLoading
-                    }
-                  />
-                }
+                loading={wishesQuery.isLoading}
               />
             )}
 

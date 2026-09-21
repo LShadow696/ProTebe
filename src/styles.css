@@ -80,6 +80,8 @@
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
     -webkit-text-size-adjust: 100%;
+    min-height: 100%;
+    background: var(--color-background);
   }
 
   body {
@@ -93,6 +95,22 @@
     font-family: var(--font-sans);
     overscroll-behavior-y: none;
     letter-spacing: 0;
+    min-height: 100%;
+    min-height: 100dvh;
+  }
+
+  input,
+  textarea,
+  select {
+    font-size: 1rem;
+  }
+
+  button,
+  a,
+  input,
+  textarea,
+  select {
+    touch-action: manipulation;
   }
 
   h1,
@@ -203,6 +221,14 @@
 
 @utility safe-bottom {
   padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@supports (-webkit-touch-callout: none) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
