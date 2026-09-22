@@ -295,13 +295,13 @@ function Fullscreen({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 flex flex-col bg-background/97 backdrop-blur-xl"
+      className="fixed inset-0 z-50 flex min-h-0 flex-col overflow-y-auto bg-background/97 backdrop-blur-xl"
     >
-      <div className="flex items-center justify-between p-4">
+      <div className="flex shrink-0 items-center justify-between px-4 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
         <p className="text-xs text-muted-foreground">
           {author} · {new Date(moment.created_at).toLocaleString("cs-CZ")}
         </p>
-        <button type="button" onClick={onClose} aria-label="Zavřít" className="p-2">
+        <button type="button" onClick={onClose} aria-label="Zavřít" className="flex h-11 w-11 items-center justify-center rounded-xl">
           <X className="h-5 w-5" />
         </button>
       </div>
@@ -313,7 +313,7 @@ function Fullscreen({
         onDragEnd={(_, info) => {
           if (Math.abs(info.offset.y) > 120) onClose();
         }}
-        className="flex flex-1 items-center justify-center px-3"
+        className="flex min-h-48 flex-1 items-center justify-center px-3"
       >
         {url && (
           <img
@@ -324,7 +324,7 @@ function Fullscreen({
         )}
       </motion.div>
 
-      <div className="safe-bottom space-y-3 p-4">
+      <div className="safe-bottom shrink-0 space-y-3 p-4">
         <div className="flex gap-2">
           <input
             value={caption}

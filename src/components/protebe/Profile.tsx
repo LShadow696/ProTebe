@@ -89,7 +89,7 @@ export function Profile({
                 href={partners[id].facebookUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-border py-2.5 text-xs"
+                className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-border px-2 text-xs"
               >
                 <Facebook className="h-3.5 w-3.5 text-him" /> Facebook
               </a>
@@ -99,7 +99,7 @@ export function Profile({
                 href={partners[id].instagramUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-border py-2.5 text-xs"
+                className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-border px-2 text-xs"
               >
                 <Instagram className="h-3.5 w-3.5 text-her" /> Instagram
               </a>
@@ -114,7 +114,7 @@ export function Profile({
         <button
           type="button"
           onClick={() => onSwitch(OTHER[me])}
-          className="flex w-full items-center justify-between rounded-xl bg-secondary/40 px-4 py-3 text-sm active:scale-95"
+          className="flex min-h-12 w-full items-center justify-between rounded-xl bg-secondary/40 px-4 py-3 text-left text-sm active:scale-95"
         >
           <span className="flex items-center gap-2">
             <UserCheck className="h-4 w-4 text-gold" />
@@ -125,7 +125,7 @@ export function Profile({
         <button
           type="button"
           onClick={onOpenSettings}
-          className="flex w-full items-center gap-2 rounded-xl bg-secondary/40 px-4 py-3 text-sm active:scale-95"
+          className="flex min-h-12 w-full items-center gap-2 rounded-xl bg-secondary/40 px-4 py-3 text-left text-sm active:scale-95"
         >
           <Settings className="h-4 w-4 text-gold" /> Jména, datum, odkazy
         </button>
@@ -134,7 +134,7 @@ export function Profile({
         <button
           type="button"
           onClick={() => supabase.auth.signOut()}
-          className="flex w-full items-center gap-2 rounded-xl border border-destructive/40 px-4 py-3 text-sm text-destructive active:scale-95"
+          className="flex min-h-12 w-full items-center gap-2 rounded-xl border border-destructive/40 px-4 py-3 text-left text-sm text-destructive active:scale-95"
         >
           <LogOut className="h-4 w-4" /> Zamknout aplikaci
         </button>

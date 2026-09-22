@@ -53,13 +53,13 @@ export function SettingsModal({
       exit={{ opacity: 0 }}
       className="fixed inset-0 z-50 overflow-y-auto bg-background/95 backdrop-blur-xl"
     >
-      <div className="mx-auto max-w-md px-4 pb-24 pt-5">
+      <div className="mx-auto max-w-md px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))]">
         <div className="flex items-center justify-between">
           <div>
             <p className="editorial-label">Pro Tebe</p>
             <h2 className="font-serif text-3xl italic">Nastavení</h2>
           </div>
-          <button type="button" onClick={onClose} aria-label="Zavřít" className="p-2">
+          <button type="button" onClick={onClose} aria-label="Zavřít" className="flex h-11 w-11 items-center justify-center rounded-xl">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -72,7 +72,7 @@ export function SettingsModal({
             type="date"
             value={startDate}
             onChange={(e) => setStartDate(e.target.value)}
-            className="mt-2 w-full rounded-xl border border-input bg-secondary/40 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-ring"
+            className="mt-2 h-12 w-full rounded-xl border border-input bg-secondary/40 px-4 text-base outline-none focus:ring-2 focus:ring-ring"
           />
         </div>
 
@@ -85,7 +85,7 @@ export function SettingsModal({
           type="button"
           onClick={save}
           disabled={saving}
-          className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3.5 text-sm font-semibold text-primary-foreground active:scale-95 disabled:opacity-60"
+          className="sticky bottom-[max(1rem,env(safe-area-inset-bottom))] mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary text-sm font-semibold text-primary-foreground shadow-lg active:scale-95 disabled:opacity-60"
         >
           {saving && <Loader2 className="h-4 w-4 animate-spin" />} Uložit
         </button>
@@ -120,7 +120,7 @@ function PartnerFields({
         value={value[key]}
         placeholder={placeholder}
         onChange={(e) => onChange({ ...value, [key]: e.target.value })}
-        className="mt-1 w-full rounded-xl border border-input bg-secondary/60 px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring"
+        className="mt-1 h-12 w-full rounded-xl border border-input bg-secondary/60 px-3 text-base outline-none focus:ring-2 focus:ring-ring"
       />
     </div>
   );

@@ -232,11 +232,11 @@ export function Chat({
                       </div>
 
                       {!isTemp && (
-                        <div className="mt-1.5 flex items-center gap-2 text-[11px] text-muted-foreground">
+        <div className="mt-1 flex min-h-11 items-center gap-1 text-xs text-muted-foreground">
                           <button
                             type="button"
                             onClick={() => setPickerFor(pickerFor === msg.id ? null : msg.id)}
-                            className="flex items-center gap-1 active:scale-95"
+                            className="flex min-h-11 items-center gap-1 rounded-lg px-2 active:scale-95"
                           >
                             <span aria-hidden>🙂</span> reakce
                           </button>
@@ -246,7 +246,7 @@ export function Chat({
                               setReplyTo(msg);
                               audio.haptic(20);
                             }}
-                            className="flex items-center gap-1 active:scale-95"
+                            className="flex min-h-11 items-center gap-1 rounded-lg px-2 active:scale-95"
                           >
                             <Reply className="h-3 w-3" /> odpovědět
                           </button>
@@ -254,14 +254,14 @@ export function Chat({
                       )}
 
                       {pickerFor === msg.id && (
-                        <div className="mt-1 flex gap-1 rounded-full border border-border bg-card px-2 py-1 shadow">
+                        <div className="mt-1 grid grid-cols-6 rounded-xl border border-border bg-card p-1 shadow">
                           {REACTIONS.map((emoji) => (
                             <button
                               key={emoji}
                               type="button"
                               onClick={() => toggleReaction(msg, emoji)}
                               aria-label={`Reagovat ${emoji}`}
-                              className="text-base active:scale-90"
+                              className="flex h-10 w-10 items-center justify-center text-lg active:scale-90"
                             >
                               {emoji}
                             </button>
@@ -287,13 +287,13 @@ export function Chat({
             <span className="font-medium">{partners[replyTo.author].name}: </span>
             {replyTo.body || (replyTo.image_path ? "📷 Fotka" : "")}
           </span>
-          <button type="button" onClick={() => setReplyTo(null)} aria-label="Zrušit odpověď">
+          <button type="button" onClick={() => setReplyTo(null)} aria-label="Zrušit odpověď" className="flex h-11 w-11 shrink-0 items-center justify-center">
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
       )}
 
-      <div className="flex items-end gap-2">
+      <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 -mx-2 flex items-end gap-2 rounded-2xl border border-border bg-background/92 p-2 backdrop-blur-xl">
         <input
           ref={fileInput}
           type="file"
@@ -325,7 +325,7 @@ export function Chat({
           }}
           rows={1}
           placeholder="Napiš zprávu…"
-          className="max-h-32 min-h-[46px] flex-1 resize-none rounded-xl border border-input bg-secondary/40 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-ring"
+          className="max-h-32 min-h-[46px] min-w-0 flex-1 resize-none rounded-xl border border-input bg-secondary/40 px-4 py-3 text-base outline-none focus:ring-2 focus:ring-ring"
         />
         <button
           type="button"
