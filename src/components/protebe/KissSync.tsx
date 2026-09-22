@@ -96,17 +96,17 @@ export function KissSync({
         </AnimatePresence>
       </div>
 
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+        <div className="flex min-w-0 items-center gap-3">
           <div className="relative">
             {online && (
               <span className="absolute inset-0 animate-pulse-ring rounded-full border border-emerald-400/60" />
             )}
             <Avatar partner={partnerId} info={partners[partnerId]} size="md" online={online} />
           </div>
-          <div>
-            <p className="text-sm font-semibold">{partners[partnerId].name}</p>
-            <p className="text-xs text-muted-foreground">
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold">{partners[partnerId].name}</p>
+            <p className="truncate text-xs text-muted-foreground">
               {online
                 ? "je právě tady s tebou"
                 : partnerPresence
@@ -116,11 +116,11 @@ export function KissSync({
           </div>
         </div>
         {latest && (
-          <div className="text-right">
+          <div className="max-w-28 shrink-0 text-right">
             <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
               poslední
             </p>
-            <p className="text-xs text-gold">
+            <p className="truncate text-xs text-gold">
               {labelFor(latest.kind)} · {formatRelative(latest.created_at)}
             </p>
           </div>
@@ -134,7 +134,7 @@ export function KissSync({
             type="button"
             disabled={sendKiss.isPending}
             onClick={() => send(action.kind)}
-            className="flex flex-col items-center gap-1.5 rounded-xl border border-border bg-secondary/35 py-4 text-xs text-foreground transition active:scale-95 disabled:opacity-60"
+            className="flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-xl border border-border bg-secondary/35 py-3 text-xs text-foreground transition active:scale-95 disabled:opacity-60"
           >
             <action.icon className="h-5 w-5 text-primary" />
             {action.label}

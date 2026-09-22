@@ -61,7 +61,7 @@ export function AvatarPicker({
           type="button"
           onClick={() => cameraInput.current?.click()}
           disabled={busy}
-          className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-border py-2.5 text-xs active:scale-95 disabled:opacity-60"
+          className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg border border-border px-2 text-xs active:scale-95 disabled:opacity-60"
         >
           {busy ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -74,7 +74,7 @@ export function AvatarPicker({
           type="button"
           onClick={() => galleryInput.current?.click()}
           disabled={busy}
-          className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-border py-2.5 text-xs active:scale-95 disabled:opacity-60"
+          className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg border border-border px-2 text-xs active:scale-95 disabled:opacity-60"
         >
           <ImagePlus className="h-3.5 w-3.5 text-gold" /> Z galerie
         </button>
