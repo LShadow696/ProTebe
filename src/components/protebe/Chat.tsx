@@ -172,9 +172,9 @@ export function Chat({
                 return (
                   <motion.div
                     key={msg.id}
-                    layout
                     initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.16 }}
                     className={`flex items-end gap-2 ${mine ? "flex-row-reverse" : ""}`}
                   >
                     <Avatar partner={msg.author} info={partners[msg.author]} size="sm" />
