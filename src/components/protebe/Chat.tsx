@@ -46,6 +46,7 @@ export function Chat({
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
+  const messagesPane = useRef<HTMLDivElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const lastId = useRef<string | null>(null);
 
@@ -68,7 +69,9 @@ export function Chat({
   const { data: signed } = useSignedUrls(imagePaths);
 
   useEffect(() => {
-    bottom.current?.scrollIntoView({ block: "end", behavior: "smooth" });
+    const pane = messagesPane.current;
+    if (!pane) return;
+    pane.scrollTo({ top: pane.scrollHeight, behavior: "smooth" });
   }, [messages.length]);
 
   useEffect(() => {
@@ -145,8 +148,11 @@ export function Chat({
   };
 
   return (
-    <section className="flex flex-col gap-3">
-      <div className="card-soft min-h-[50vh] rounded-2xl p-3">
+    <section className="flex min-h-0 flex-col gap-3">
+      <div
+        ref={messagesPane}
+        className="card-soft h-[calc(100dvh-15.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-72 overflow-y-auto overscroll-contain rounded-2xl p-3"
+      >
         {loading && messages.length === 0 ? (
           <div className="flex h-40 items-center justify-center">
             <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
@@ -166,9 +172,9 @@ export function Chat({
                 return (
                   <motion.div
                     key={msg.id}
-                    layout
                     initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.16 }}
                     className={`flex items-end gap-2 ${mine ? "flex-row-reverse" : ""}`}
                   >
                     <Avatar partner={msg.author} info={partners[msg.author]} size="sm" />
@@ -293,7 +299,7 @@ export function Chat({
         </div>
       )}
 
-      <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 -mx-2 flex items-end gap-2 rounded-2xl border border-border bg-background/92 p-2 backdrop-blur-xl">
+      <div className="z-20 -mx-2 flex items-end gap-2 rounded-2xl border border-border bg-background/92 p-2 backdrop-blur-xl">
         <input
           ref={fileInput}
           type="file"
