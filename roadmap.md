@@ -35,4 +35,5 @@
 - [x] Odstraněn Deník a kalendář; zachována samostatná Přání.
 - [x] Větší dotykové plochy a kompaktní spodní nabídka pro ovládání jednou rukou.
 - [x] Bezpečné okraje pro iPhone, stabilní výška obrazovky a formuláře bez automatického přiblížení.
-- [ ] Ověřit všechny hlavní obrazovky na mobilní šířce a s otevřenou klávesnicí.
+- [x] Ověřeny všechny hlavní obrazovky na mobilní šířce a formulář Přání při psaní.
+- [x] Vzkazy se posouvají uvnitř konverzace a při otevření neposunou celou stránku.
