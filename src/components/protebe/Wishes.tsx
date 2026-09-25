@@ -40,7 +40,7 @@ export function Wishes({ me, partners, wishes, loading }: {
           audio.haptic(25);
           setTitle("");
           setNote("");
-          pushToPartner(me, "Nové přání ✨", `${partners[me].name}: ${text}`, "wish");
+          pushToPartner(me, `Nové přání od ${partners[me].name} ✨`, text, "wish");
         },
         onError: () => setError("Přání se nepodařilo uložit. Zkus to prosím znovu."),
       },

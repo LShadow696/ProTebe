@@ -68,10 +68,10 @@ export function Moments({
     if (uploaded > 0) {
       pushToPartner(
         me,
-        "Nová fotka 📸",
+        `Nová fotka od ${partners[me].name} 📸`,
         uploaded === 1
-          ? `${partners[me].name} přidal(a) novou fotku`
-          : `${partners[me].name} přidal(a) ${uploaded} nové fotky`,
+          ? "Přidal(a) 1 nový moment do společných fotek"
+          : `Přidal(a) ${uploaded} nové fotky do společných momentů`,
         "moment",
       );
     }

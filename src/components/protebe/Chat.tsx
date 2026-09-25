@@ -110,8 +110,8 @@ export function Chat({
       onSuccess: () => {
         pushToPartner(
           me,
-          `Zpráva od ${partners[me].name} 💬`,
-          text || "📷 Poslal(a) fotku",
+          `Vzkaz od ${partners[me].name} 💬`,
+          text || "📷 Poslal(a) ti fotku ve vzkazech",
           "chat",
         );
       },

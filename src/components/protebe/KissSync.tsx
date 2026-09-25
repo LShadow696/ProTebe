@@ -69,8 +69,8 @@ export function KissSync({
       onSuccess: () => {
         pushToPartner(
           me,
-          "Pro Tebe 💗",
-          `${partners[me].name} ti posílá ${labelFor(kind)}`,
+          `Pusinka od ${partners[me].name} 💋`,
+          `${labelFor(kind)} — otevři aplikaci a pusinku opiš`,
           "kiss",
         );
       }
