@@ -56,7 +56,10 @@ export function KissSync({
     setHearts((h) => [...h, Date.now()]);
     audio.playChime();
     audio.haptic([40, 60, 40]);
-    notify("Pro Tebe 💗", `${partners[latest.author].name} ti poslal(a) ${labelFor(latest.kind)}`);
+    notify(
+      `Pusinka od ${partners[latest.author].name} 💋`,
+      `${labelFor(latest.kind)} — otevři aplikaci a pusinku opiš`,
+    );
   }, [latest, me, partners]);
 
   const send = async (kind: string) => {
