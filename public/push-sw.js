@@ -15,6 +15,8 @@ self.addEventListener("push", (event) => {
     body: payload.body || "",
     icon: "/icon-192.png",
     badge: "/icon-192.png",
+    lang: "cs-CZ",
+    timestamp: Date.now(),
     tag: payload.tag || "protebe",
     renotify: true,
     vibrate: [40, 60, 40],

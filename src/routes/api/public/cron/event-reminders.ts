@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 interface EventRow {
   id: string;
   title: string;
+  notes: string | null;
   starts_at: string;
   all_day: boolean;
   remind_minutes: number;
@@ -30,7 +31,7 @@ export const Route = createFileRoute("/api/public/cron/event-reminders")({
         const horizon = new Date(now + 8 * 24 * 3600_000).toISOString();
         const { data: events, error } = await supabaseAdmin
           .from("events")
-          .select("id, title, starts_at, all_day, remind_minutes")
+          .select("id, title, notes, starts_at, all_day, remind_minutes")
           .eq("done", false)
           .is("reminded_at", null)
           .gte("starts_at", new Date(now - 3600_000).toISOString())
@@ -60,20 +61,28 @@ export const Route = createFileRoute("/api/public/cron/event-reminders")({
         let sent = 0;
 
         for (const event of due) {
-          const when = new Date(event.starts_at).toLocaleString("cs-CZ", {
+          const start = new Date(event.starts_at);
+          const when = start.toLocaleString("cs-CZ", {
             weekday: "long",
             day: "numeric",
             month: "long",
             ...(event.all_day ? {} : { hour: "2-digit", minute: "2-digit" }),
             timeZone: "Europe/Prague",
           });
+          const notes = (event.notes ?? "").trim();
+          const description = notes
+            ? ` · ${notes.slice(0, 140)}${notes.length > 140 ? "…" : ""}`
+            : "";
           for (const sub of subs ?? []) {
             try {
               const payload = await buildPushPayload(
                 {
                   data: {
-                    title: "Připomínka z kalendáře ⏰",
-                    body: `${event.title} · ${when}`,
+                    // Hlavní titulek = název události, tělo = datum a popis.
+                    title: `⏰ ${event.title}`,
+                    body: event.all_day
+                      ? `Celodenní · ${when}${description}`
+                      : `${when}${description}`,
                     tag: `event-${event.id}`,
                     url: "/",
                   },
