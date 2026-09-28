@@ -13,6 +13,8 @@ import { Moments } from "@/components/protebe/Moments";
 import { Profile } from "@/components/protebe/Profile";
 import { SettingsModal } from "@/components/protebe/SettingsModal";
 import { Wishes } from "@/components/protebe/Wishes";
+import { MoodOfDay } from "@/components/protebe/MoodOfDay";
+import { MOODS, isToday, useMoodTheme, useMoods } from "@/lib/mood";
 import {
   useCoupleSession,
   useIdentity,
@@ -90,6 +92,9 @@ function App() {
   const kissesQuery = useKisses(true);
   const presenceQuery = usePresence(true, identity);
   const wishesQuery = useWishes(true);
+  const moodsQuery = useMoods(true);
+  const myMoodRow = moodsQuery.data?.find((r) => r.partner === identity);
+  useMoodTheme(myMoodRow && isToday(myMoodRow.updated_at) && MOODS[myMoodRow.mood] ? myMoodRow.mood : null);
 
   const refresh = (key: string) => queryClient.invalidateQueries({ queryKey: [key] });
 
@@ -169,6 +174,7 @@ function App() {
                 ) : (
                   <SkeletonCard />
                 )}
+                <MoodOfDay me={identity} partners={partners} moods={moodsQuery.data ?? []} />
                 <KissSync
                   me={identity}
                   partners={partners}

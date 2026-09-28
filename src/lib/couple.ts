@@ -149,6 +149,7 @@ const TABLES = [
   "couple_settings",
   "moments",
   "messages",
+  "moods",
   "kisses",
   "presence",
   "events",
