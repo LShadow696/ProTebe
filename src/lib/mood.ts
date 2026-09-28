@@ -61,7 +61,7 @@ export function useSetMood() {
 export function useMoodTheme(mood: MoodId | null) {
   useEffect(() => {
     const el = document.documentElement;
-    if (mood) el.dataset.mood = mood;
-    else delete el.dataset.mood;
+    if (mood) el.dataset['mood'] = mood;
+    else delete el.dataset['mood'];
   }, [mood]);
 }
