@@ -69,7 +69,17 @@
   --border: oklch(0.88 0.08 330 / 14%);
   --input: oklch(0.92 0.04 330 / 20%);
   --ring: oklch(0.72 0.2 349 / 72%);
+  --glow-a: oklch(0.7 0.22 355 / 18%);
+  --glow-b: oklch(0.55 0.2 292 / 16%);
 }
+
+/* Stav dne — tints the whole app */
+[data-mood="love"] { --primary: oklch(0.68 0.22 5); --ring: oklch(0.7 0.22 5 / 72%); --glow-a: oklch(0.68 0.24 5 / 30%); --glow-b: oklch(0.6 0.2 340 / 22%); }
+[data-mood="happy"] { --primary: oklch(0.76 0.16 65); --primary-foreground: oklch(0.18 0.04 292); --ring: oklch(0.78 0.15 65 / 72%); --glow-a: oklch(0.8 0.16 75 / 26%); --glow-b: oklch(0.7 0.18 40 / 18%); }
+[data-mood="calm"] { --primary: oklch(0.72 0.12 175); --primary-foreground: oklch(0.16 0.035 292); --ring: oklch(0.72 0.12 175 / 72%); --glow-a: oklch(0.7 0.12 175 / 24%); --glow-b: oklch(0.6 0.1 220 / 20%); }
+[data-mood="tired"] { --primary: oklch(0.66 0.12 285); --ring: oklch(0.66 0.12 285 / 72%); --glow-a: oklch(0.55 0.12 285 / 22%); --glow-b: oklch(0.45 0.08 260 / 20%); }
+[data-mood="sad"] { --primary: oklch(0.66 0.14 245); --ring: oklch(0.66 0.14 245 / 72%); --glow-a: oklch(0.58 0.14 245 / 26%); --glow-b: oklch(0.5 0.1 230 / 20%); }
+[data-mood="stressed"] { --primary: oklch(0.66 0.17 30); --ring: oklch(0.66 0.17 30 / 72%); --glow-a: oklch(0.6 0.17 30 / 22%); --glow-b: oklch(0.5 0.12 300 / 18%); }
 
 @layer base {
   * {
@@ -125,8 +135,9 @@
 /* Ambient cinematic glows */
 @utility glow-top {
   background:
-    radial-gradient(circle at 82% 4%, oklch(0.7 0.22 355 / 18%) 0%, transparent 36%),
-    radial-gradient(circle at 22% 12%, oklch(0.55 0.2 292 / 16%) 0%, transparent 42%);
+    radial-gradient(circle at 82% 4%, var(--glow-a) 0%, transparent 36%),
+    radial-gradient(circle at 22% 12%, var(--glow-b) 0%, transparent 42%);
+  transition: background 0.8s ease;
 }
 
 @utility glow-bottom {

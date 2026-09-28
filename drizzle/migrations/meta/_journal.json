@@ -57,6 +57,13 @@
       "when": 1789172607033,
       "tag": "0007_secure_moments_storage_membership",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1790585407646,
+      "tag": "0008_create_moods",
+      "breakpoints": true
     }
   ]
 }

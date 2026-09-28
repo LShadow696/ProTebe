@@ -205,6 +205,24 @@ export type Database = {
         }
         Relationships: []
       }
+      moods: {
+        Row: {
+          mood: string
+          partner: string
+          updated_at: string
+        }
+        Insert: {
+          mood: string
+          partner: string
+          updated_at?: string
+        }
+        Update: {
+          mood?: string
+          partner?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       presence: {
         Row: {
           last_seen: string
