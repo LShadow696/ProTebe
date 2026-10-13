@@ -387,9 +387,9 @@ export function useSignedUrls(paths: string[]) {
   return useQuery({
     queryKey: ["signed-urls", key],
     enabled: paths.length > 0,
-    staleTime: 45 * 60 * 1000,
+    staleTime: 4 * 60 * 1000,
     queryFn: async (): Promise<Record<string, string>> => {
-      const { data, error } = await supabase.storage.from(BUCKET).createSignedUrls(paths, 60 * 60);
+      const { data, error } = await supabase.storage.from(BUCKET).createSignedUrls(paths, 5 * 60);
       if (error) throw error;
       const map: Record<string, string> = {};
       (data ?? []).forEach((item) => {
