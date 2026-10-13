@@ -155,5 +155,7 @@ export function KissSync({
 function labelFor(kind: string) {
   if (kind === "hug") return "objetí";
   if (kind === "poke") return "šťouch";
+  if (kind === "think") return "myšlenku na tebe";
+  if (kind === "meet") return "společný dotyk";
   return "pusinku";
 }
