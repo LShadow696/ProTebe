@@ -160,10 +160,10 @@ export function Chat({
   };
 
   return (
-    <section className="flex min-h-0 flex-col gap-3">
+    <section className="flex h-[calc(100dvh-13rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-0 flex-col gap-3">
       <div
         ref={messagesPane}
-        className="card-soft h-[calc(100dvh-15.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-72 overflow-y-auto overscroll-contain rounded-2xl p-3"
+        className="card-soft min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-2xl p-3"
       >
         {loading && messages.length === 0 ? (
           <div className="flex h-40 items-center justify-center">

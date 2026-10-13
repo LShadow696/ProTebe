@@ -56,7 +56,10 @@ export function SettingsModal({
   return (
     <Dialog.Root open onOpenChange={(open) => { if (!open && !saving) onClose(); }}>
     <Dialog.Portal>
-    <Dialog.Content asChild aria-describedby={undefined}>
+    <Dialog.Content asChild aria-describedby={undefined} onCloseAutoFocus={(event) => {
+      event.preventDefault();
+      requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('button[aria-label="Nastavení"]')?.focus({ preventScroll: true }));
+    }}>
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
