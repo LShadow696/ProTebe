@@ -24,6 +24,12 @@ export const sendPush = createServerFn({ method: "POST" })
     } satisfies SendPushInput;
   })
   .handler(async ({ data, context }) => {
+    const { data: isMember, error: memberError } = await context.supabase.rpc("is_couple_member", {
+      _user_id: context.userId,
+    });
+    if (memberError) throw memberError;
+    if (!isMember) throw new Error("Nemáš oprávnění posílat upozornění");
+
     const { getVapidCredentials } = await import("@/lib/vapid.server");
     const credentials = getVapidCredentials();
     if (!credentials) {
