@@ -8,6 +8,7 @@ import { BottomNav, type TabId } from "@/components/protebe/BottomNav";
 import { Chat } from "@/components/protebe/Chat";
 import { Counter } from "@/components/protebe/Counter";
 import { KissSync } from "@/components/protebe/KissSync";
+import { ThinkingOfYou } from "@/components/protebe/ThinkingOfYou";
 import { Lock } from "@/components/protebe/Lock";
 import { Moments } from "@/components/protebe/Moments";
 import { Profile } from "@/components/protebe/Profile";
@@ -184,6 +185,7 @@ function App() {
                   kisses={kissesQuery.data ?? []}
                   presence={presenceQuery.data ?? []}
                 />
+                <ThinkingOfYou me={identity} partners={partners} kisses={kissesQuery.data ?? []} />
               </div>
             )}
 
