@@ -8,3 +8,7 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Centralize tactile and sound preferences in the browser-safe sound manager; named patterns and throttling keep feedback consistent without overlapping vibrations.
+- Keep device feedback preferences local to each phone; changing sound or vibration should not change the partner's settings.
+- Use Radix dialog primitives for the settings overlay so focus trapping, Escape and focus restoration remain accessible.
