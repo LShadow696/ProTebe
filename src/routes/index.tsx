@@ -30,6 +30,7 @@ import {
   type SyncStatus,
 } from "@/lib/couple";
 import { audio } from "@/lib/sound";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
@@ -130,14 +131,16 @@ function App() {
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <button
+            <Button
+              variant="outline"
+              size="icon"
               type="button"
-              onClick={() => setSettingsOpen(true)}
+              onClick={() => { audio.haptic("selection"); setSettingsOpen(true); }}
               aria-label="Nastavení"
               className="flex h-11 w-11 items-center justify-center rounded-xl border border-gold/20 bg-secondary/35 text-gold backdrop-blur-xl active:scale-95"
             >
               <Settings className="h-4 w-4" />
-            </button>
+            </Button>
             <Avatar partner={identity} info={partners[identity]} size="sm" />
           </div>
         </header>
@@ -245,7 +248,7 @@ function App() {
 
       <BottomNav
         active={tab}
-        onChange={setTab}
+        onChange={(next) => { setTab(next); window.scrollTo({ top: 0, behavior: "instant" }); }}
         unread={
           tab === "chat"
             ? 0
@@ -337,7 +340,7 @@ function OfflineBanner() {
   if (!offline) return null;
   return (
     <div className="sticky top-0 z-40 flex items-center justify-center gap-2 bg-destructive/90 py-2 text-xs text-destructive-foreground">
-      <WifiOff className="h-3.5 w-3.5" /> Jsi offline — změny se pošlou po připojení
+      <WifiOff className="h-3.5 w-3.5" /> Bez připojení — zobrazená data nemusí být aktuální
     </div>
   );
 }
@@ -357,8 +360,8 @@ function SyncIndicator({ status }: { status: SyncStatus }) {
   return (
     <span
       role="status"
-      className={`inline-flex items-center gap-1 text-[9px] font-medium uppercase tracking-wide ${
-        connected ? "text-emerald-400" : offline ? "text-destructive" : "text-gold"
+      className={`inline-flex items-center gap-1 text-[10px] font-medium ${
+        connected ? "text-success" : offline ? "text-destructive" : "text-gold"
       }`}
     >
       <Icon className={`h-3 w-3 ${!connected && !offline ? "animate-spin" : ""}`} />

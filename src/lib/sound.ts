@@ -1,10 +1,32 @@
 // Soft romantic sound effects (Web Audio) + mobile haptics.
+export type HapticKind = "selection" | "light" | "success" | "error";
+const PATTERNS: Record<HapticKind, number | number[]> = {
+  selection: 8,
+  light: 18,
+  success: [15, 45, 25],
+  error: [35, 45, 35],
+};
+export type FeedbackPreferences = { haptics: boolean; sounds: boolean };
+const PREFERENCES_KEY = "protebe-feedback";
+export function getFeedbackPreferences(): FeedbackPreferences {
+  try {
+    if (typeof window === "undefined") return { haptics: true, sounds: true };
+    const value = JSON.parse(window.localStorage.getItem(PREFERENCES_KEY) || "{}");
+    return { haptics: value.haptics !== false, sounds: value.sounds !== false };
+  } catch {
+    return { haptics: true, sounds: true };
+  }
+}
+export function saveFeedbackPreferences(value: FeedbackPreferences) {
+  try { window.localStorage.setItem(PREFERENCES_KEY, JSON.stringify(value)); } catch { /* storage unavailable */ }
+}
 
 class AudioManager {
   private ctx: AudioContext | null = null;
+  private lastHaptic = 0;
 
   private getContext(): AudioContext | null {
-    if (typeof window === "undefined") return null;
+    if (typeof window === "undefined" || !getFeedbackPreferences().sounds) return null;
     if (!this.ctx) {
       const AudioCtx =
         window.AudioContext ||
@@ -85,9 +107,14 @@ class AudioManager {
     }
   }
 
-  haptic(pattern: number | number[] = 50) {
+  haptic(value: HapticKind | number | number[] = "light") {
+    if (!getFeedbackPreferences().haptics) return;
+    const now = Date.now();
+    if (now - this.lastHaptic < 70) return;
+    const pattern = typeof value === "string" ? PATTERNS[value] : value;
     if (typeof navigator !== "undefined" && "vibrate" in navigator) {
       try {
+        this.lastHaptic = now;
         navigator.vibrate(pattern);
       } catch {
         /* ignore */

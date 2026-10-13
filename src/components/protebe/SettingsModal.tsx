@@ -4,6 +4,10 @@ import { Loader2, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { CoupleSettings, PartnerId, PartnerInfo } from "@/lib/couple";
 import { Avatar } from "./Avatar";
+import * as Dialog from "@radix-ui/react-dialog";
+import { Button } from "@/components/ui/button";
+import { FeedbackSettings } from "./FeedbackSettings";
+import { audio } from "@/lib/sound";
 
 export function SettingsModal({
   settings,
@@ -23,6 +27,7 @@ export function SettingsModal({
   const [error, setError] = useState<string | null>(null);
 
   const save = async () => {
+    if (saving) return;
     setSaving(true);
     setError(null);
     const { error: err } = await supabase
@@ -39,14 +44,22 @@ export function SettingsModal({
       );
     setSaving(false);
     if (err) {
+      audio.haptic("error");
       setError("Uložení se nepovedlo, zkuste to prosím znovu.");
       return;
     }
+    audio.haptic("success");
     onSaved();
     onClose();
   };
 
   return (
+    <Dialog.Root open onOpenChange={(open) => { if (!open && !saving) onClose(); }}>
+    <Dialog.Portal>
+    <Dialog.Content asChild aria-describedby={undefined} onCloseAutoFocus={(event) => {
+      event.preventDefault();
+      requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('button[aria-label="Nastavení"]')?.focus({ preventScroll: true }));
+    }}>
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
@@ -57,18 +70,19 @@ export function SettingsModal({
         <div className="flex items-center justify-between">
           <div>
             <p className="editorial-label">Pro Tebe</p>
-            <h2 className="font-serif text-3xl italic">Nastavení</h2>
+            <Dialog.Title className="font-serif text-3xl italic">Nastavení</Dialog.Title>
           </div>
-          <button type="button" onClick={onClose} aria-label="Zavřít" className="flex h-11 w-11 items-center justify-center rounded-xl">
+          <Button variant="ghost" size="icon" type="button" disabled={saving} onClick={onClose} aria-label="Zavřít" className="rounded-xl">
             <X className="h-5 w-5" />
-          </button>
+          </Button>
         </div>
 
         <div className="card-soft mt-4 rounded-2xl p-4">
-          <label className="text-xs uppercase tracking-wider text-muted-foreground">
+          <label htmlFor="relationship-start" className="text-xs uppercase tracking-wider text-muted-foreground">
             Začátek vztahu
           </label>
           <input
+            id="relationship-start"
             type="date"
             value={startDate}
             onChange={(e) => setStartDate(e.target.value)}
@@ -78,19 +92,23 @@ export function SettingsModal({
 
         <PartnerFields id="frantisek" value={a} onChange={setA} title="On" />
         <PartnerFields id="michaela" value={b} onChange={setB} title="Ona" />
+        <FeedbackSettings />
 
         {error && <p className="mt-3 text-center text-xs text-destructive">{error}</p>}
 
-        <button
+        <Button
           type="button"
           onClick={save}
-          disabled={saving}
+          disabled={saving || !startDate || !a.name.trim() || !b.name.trim()}
           className="sticky bottom-[max(1rem,env(safe-area-inset-bottom))] mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary text-sm font-semibold text-primary-foreground shadow-lg active:scale-95 disabled:opacity-60"
         >
           {saving && <Loader2 className="h-4 w-4 animate-spin" />} Uložit
-        </button>
+        </Button>
       </div>
     </motion.div>
+    </Dialog.Content>
+    </Dialog.Portal>
+    </Dialog.Root>
   );
 }
 
@@ -112,10 +130,11 @@ function PartnerFields({
     type = "text",
   ) => (
     <div>
-      <label className="text-[11px] uppercase tracking-wider text-muted-foreground">
+      <label htmlFor={`${id}-${key}`} className="text-xs text-muted-foreground">
         {label}
       </label>
       <input
+        id={`${id}-${key}`}
         type={type}
         value={value[key]}
         placeholder={placeholder}

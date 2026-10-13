@@ -26,6 +26,7 @@ import {
 } from "@/lib/couple";
 import { pushToPartner } from "@/lib/push";
 import { Avatar } from "./Avatar";
+import { Button } from "@/components/ui/button";
 
 const REACTIONS = ["❤️", "😍", "😂", "🥺", "👍", "🔥"];
 
@@ -48,6 +49,8 @@ export function Chat({
   const bottom = useRef<HTMLDivElement>(null);
   const messagesPane = useRef<HTMLDivElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const composer = useRef<HTMLTextAreaElement>(null);
+  const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
   const lastId = useRef<string | null>(null);
 
   const sendMessage = useSendMessage();
@@ -97,25 +100,33 @@ export function Chat({
     markRead.mutate({ me, ids: unread.map((m) => m.id) });
   }, [messages, me, markRead]);
 
-  const send = async (imagePath?: string) => {
+  const send = async (imagePath = failedPhoto ?? undefined) => {
     const text = body.trim();
     if ((!text && !imagePath) || sendMessage.isPending) return;
 
     const reply = replyTo?.id ?? null;
     setBody("");
     setReplyTo(null);
-    audio.haptic(30);
+    setError(null);
+    audio.haptic("light");
 
-    sendMessage.mutate({ me, body: text, replyTo: reply, imagePath: imagePath ?? null }, {
-      onSuccess: () => {
+    try {
+      await sendMessage.mutateAsync({ me, body: text, replyTo: reply, imagePath: imagePath ?? null });
+      setFailedPhoto(null);
+      audio.haptic("success");
         pushToPartner(
           me,
           `Vzkaz od ${partners[me].name} 💬`,
           text || "📷 Poslal(a) ti fotku ve vzkazech",
           "chat",
         );
-      },
-    });
+    } catch {
+      setBody((current) => current || text);
+      setReplyTo((current) => current ?? replyTo);
+      setFailedPhoto(imagePath ?? null);
+      setError("Vzkaz se nepodařilo odeslat. Zůstal připravený k opětovnému odeslání.");
+      audio.haptic("error");
+    }
   };
 
   const sendPhoto = async (files: FileList | null) => {
@@ -133,7 +144,8 @@ export function Chat({
       if (upErr) throw upErr;
       await send(path);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Fotku se nepodařilo poslat.");
+      setError("Fotku se nepodařilo nahrát. Zkus to znovu.");
+      audio.haptic("error");
     } finally {
       setUploading(false);
       if (fileInput.current) fileInput.current.value = "";
@@ -142,16 +154,16 @@ export function Chat({
 
   const toggleReaction = (msg: ChatMessage, emoji: string) => {
     setPickerFor(null);
-    audio.haptic(20);
+    audio.haptic("selection");
     const same = msg.reaction === emoji && msg.reaction_by === me;
-    react.mutate({ me, id: msg.id, reaction: same ? null : emoji });
+    react.mutate({ me, id: msg.id, reaction: same ? null : emoji }, { onError: () => { setError("Reakci se nepodařilo uložit."); audio.haptic("error"); } });
   };
 
   return (
-    <section className="flex min-h-0 flex-col gap-3">
+    <section className="flex h-[calc(100dvh-13rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-0 flex-col gap-3">
       <div
         ref={messagesPane}
-        className="card-soft h-[calc(100dvh-15.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-72 overflow-y-auto overscroll-contain rounded-2xl p-3"
+        className="card-soft min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-2xl p-3"
       >
         {loading && messages.length === 0 ? (
           <div className="flex h-40 items-center justify-center">
@@ -211,7 +223,7 @@ export function Chat({
                             )}
                           </div>
                         )}
-                        {msg.body && <p className="whitespace-pre-wrap break-words">{msg.body}</p>}
+                        {msg.body && <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{msg.body}</p>}
                         <span className="mt-1 flex items-center justify-end gap-1 text-[10px] opacity-70">
                           {formatRelative(msg.created_at)}
                           {mine && !isTemp &&
@@ -250,7 +262,8 @@ export function Chat({
                             type="button"
                             onClick={() => {
                               setReplyTo(msg);
-                              audio.haptic(20);
+                              composer.current?.focus();
+                              audio.haptic("selection");
                             }}
                             className="flex min-h-11 items-center gap-1 rounded-lg px-2 active:scale-95"
                           >
@@ -284,7 +297,8 @@ export function Chat({
         )}
       </div>
 
-      {error && <p className="text-xs text-destructive">{error}</p>}
+      {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
+      {failedPhoto && <p className="text-xs text-muted-foreground">Fotka je připravená k opětovnému odeslání.</p>}
 
       {replyTo && (
         <div className="flex items-center gap-2 rounded-xl border border-border bg-secondary/40 px-3 py-2 text-xs">
@@ -307,10 +321,12 @@ export function Chat({
           className="hidden"
           onChange={(e) => void sendPhoto(e.target.files)}
         />
-        <button
+        <Button
+          variant="outline"
+          size="icon"
           type="button"
           onClick={() => fileInput.current?.click()}
-          disabled={uploading}
+          disabled={uploading || sendMessage.isPending}
           aria-label="Poslat fotku"
           className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-xl border border-input bg-secondary/40 active:scale-95 disabled:opacity-50"
         >
@@ -319,12 +335,14 @@ export function Chat({
           ) : (
             <ImagePlus className="h-4 w-4" />
           )}
-        </button>
+        </Button>
         <textarea
+          ref={composer}
+          aria-label="Napiš zprávu"
           value={body}
           onChange={(e) => setBody(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
+            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
               e.preventDefault();
               void send();
             }
@@ -333,10 +351,11 @@ export function Chat({
           placeholder="Napiš zprávu…"
           className="max-h-32 min-h-[46px] min-w-0 flex-1 resize-none rounded-xl border border-input bg-secondary/40 px-4 py-3 text-base outline-none focus:ring-2 focus:ring-ring"
         />
-        <button
+        <Button
+          size="icon"
           type="button"
           onClick={() => void send()}
-          disabled={sendMessage.isPending || body.trim().length === 0}
+          disabled={sendMessage.isPending || uploading || (body.trim().length === 0 && !failedPhoto)}
           aria-label="Poslat zprávu"
           className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground active:scale-95 disabled:opacity-50"
         >
@@ -345,7 +364,7 @@ export function Chat({
           ) : (
             <SendHorizonal className="h-4 w-4" />
           )}
-        </button>
+        </Button>
       </div>
     </section>
   );

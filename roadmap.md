@@ -28,6 +28,9 @@
 
 ## Zbývá
 
+- [x] Vylepšena přehlednost nálad, počet nepřečtených a stabilní ovládání vzkazů i při chybě.
+- [x] Jemné rozlišené vibrace, ochrana před opakováním a místní přepínače vibrací i zvuků.
+- [x] Přístupné Nastavení, potvrzení uložení a zachování neodeslaného vzkazu.
 - [ ] Na obou telefonech znovu zapnout upozornění v My dva (staré přihlášení k upozorněním už neplatí).
 
 ## Mobilní úpravy (21. 9. 2026)

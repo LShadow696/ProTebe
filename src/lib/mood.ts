@@ -47,11 +47,17 @@ export function useSetMood() {
         .upsert({ partner, mood, updated_at: new Date().toISOString() });
       if (error) throw error;
     },
-    onMutate: ({ partner, mood }) => {
+    onMutate: async ({ partner, mood }) => {
+      await qc.cancelQueries({ queryKey: ["moods"] });
+      const previous = qc.getQueryData<MoodRow[]>(["moods"]);
       qc.setQueryData<MoodRow[]>(["moods"], (old = []) => [
         ...old.filter((r) => r.partner !== partner),
         { partner, mood, updated_at: new Date().toISOString() },
       ]);
+      return { previous };
+    },
+    onError: (_error, _variables, context) => {
+      qc.setQueryData(["moods"], context?.previous ?? []);
     },
     onSettled: () => qc.invalidateQueries({ queryKey: ["moods"] }),
   });
