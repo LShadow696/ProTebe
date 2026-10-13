@@ -28,6 +28,7 @@
 
 ## Zbývá
 
+- [ ] Vylepšit přehlednost, ovládání, potvrzení akcí a volitelnou haptickou odezvu.
 - [ ] Na obou telefonech znovu zapnout upozornění v My dva (staré přihlášení k upozorněním už neplatí).
 
 ## Mobilní úpravy (21. 9. 2026)
