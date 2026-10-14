@@ -396,7 +396,7 @@ body::before {
   animation: heart-breathe 5s ease-in-out infinite;
   transition: filter 400ms ease;
 }
-.heart-stop-light { stop-color: var(--heart-light); }
+.heart-stop-light { stop-color: var(--heart-light); animation: heart-color-flow 9s ease-in-out infinite alternate; }
 .heart-stop-main { stop-color: var(--heart-main); }
 .heart-stop-deep { stop-color: var(--heart-deep); }
 .heart-highlight { stroke: var(--heart-shine); }
@@ -427,8 +427,9 @@ body::before {
 @keyframes heart-double-beat { 0%, 50%, 100% { transform: scale(1); } 13% { transform: scale(1.1); } 25% { transform: scale(1.025); } 36% { transform: scale(1.07); } }
 @keyframes heart-ripple { 0% { opacity: 0; transform: scale(0.85); } 18% { opacity: 0.6; } 100% { opacity: 0; transform: scale(1.5); } }
 @keyframes heart-sparkle { 0%, 100% { opacity: 0; transform: scale(0.5) rotate(45deg); } 50% { opacity: 0.8; transform: scale(1) rotate(45deg); } }
+@keyframes heart-color-flow { from { stop-color: var(--heart-light); } to { stop-color: var(--heart-main); } }
 @media (prefers-reduced-motion: reduce) {
   .heart-art, .heart-experience[data-active="true"] .heart-art, .heart-experience[data-met="true"] .heart-art,
-  .heart-experience[data-active="true"] .heart-wave, .heart-experience[data-met="true"] .heart-spark { animation: none; }
+  .heart-experience[data-active="true"] .heart-wave, .heart-experience[data-met="true"] .heart-spark, .heart-stop-light { animation: none; }
   .heart-experience[data-active="true"] .heart-art { filter: drop-shadow(0 4px 10px var(--heart-shadow)); }
 }

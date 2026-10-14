@@ -28,7 +28,7 @@
 
 ## Zbývá
 
-- [ ] Jemnější typografie a barevné přelivy; nové srdíčko s efekty hned pod počítadlem.
+- [x] Jemnější typografie a barevné přelivy; nové srdíčko s efekty hned pod počítadlem; ověřeno podržení, oba vzhledy a omezení animací.
 
 - [x] Přepínání vzhledu, jemné animované přelivy a sjednocení písma i ovládání; ověřeno přepínání, zapamatování, automatický vzhled a omezení animací.
 
