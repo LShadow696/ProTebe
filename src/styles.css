@@ -10,9 +10,8 @@
  */
 
 @theme inline {
-  --font-serif: "Playfair Display", Georgia, serif;
-  --font-sans:
-    "Karla", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", "Helvetica Neue", sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Helvetica Neue", sans-serif;
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -47,7 +46,7 @@
 }
 
 :root {
-  --radius: 1rem;
+  --radius: 1.25rem;
   --background: oklch(0.145 0.035 292);
   --foreground: oklch(0.965 0.018 63);
   --card: oklch(0.205 0.049 310);
@@ -75,6 +74,41 @@
   --surface-shadow: oklch(0.08 0.01 320 / 45%);
   --glow-a: oklch(0.7 0.22 355 / 18%);
   --glow-b: oklch(0.55 0.2 292 / 16%);
+  --glass-bg: oklch(0.24 0.03 300 / 55%);
+  --glass-border: oklch(1 0 0 / 9%);
+  --glass-inset: oklch(1 0 0 / 7%);
+  color-scheme: dark;
+}
+
+/* Světlý vzhled podle nastavení telefonu — čistý, Apple styl */
+@media (prefers-color-scheme: light) {
+  :root {
+    --background: oklch(0.975 0.004 330);
+    --foreground: oklch(0.2 0.015 300);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.2 0.015 300);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.2 0.015 300);
+    --primary: oklch(0.6 0.2 357);
+    --secondary: oklch(0.94 0.008 320);
+    --secondary-foreground: oklch(0.2 0.015 300);
+    --muted: oklch(0.95 0.006 320);
+    --muted-foreground: oklch(0.5 0.02 300);
+    --accent-foreground: oklch(0.99 0 0);
+    --gold: oklch(0.58 0.14 50);
+    --border: oklch(0.2 0.02 300 / 9%);
+    --input: oklch(0.2 0.02 300 / 14%);
+    --ring: oklch(0.6 0.2 357 / 60%);
+    --success: oklch(0.58 0.14 160);
+    --surface-highlight: oklch(1 0 0 / 60%);
+    --surface-shadow: oklch(0.3 0.03 300 / 12%);
+    --glow-a: oklch(0.7 0.18 355 / 12%);
+    --glow-b: oklch(0.7 0.12 292 / 10%);
+    --glass-bg: oklch(1 0 0 / 72%);
+    --glass-border: oklch(0.2 0.02 300 / 8%);
+    --glass-inset: oklch(1 0 0 / 80%);
+    color-scheme: light;
+  }
 }
 
 /* Stav dne — tints the whole app */
@@ -104,7 +138,8 @@
     color: var(--color-foreground);
     font-family: var(--font-sans);
     overscroll-behavior-y: none;
-    letter-spacing: 0;
+    letter-spacing: -0.005em;
+    -webkit-font-smoothing: antialiased;
     min-height: 100%;
     min-height: 100dvh;
   }
@@ -131,8 +166,9 @@
   h2,
   h3 {
     font-family: var(--font-serif);
-    font-weight: 400;
-    letter-spacing: 0;
+    font-weight: 600;
+    font-style: normal;
+    letter-spacing: -0.02em;
   }
 }
 
@@ -147,12 +183,7 @@
 }
 
 @utility text-gold-shimmer {
-  background: linear-gradient(
-    135deg,
-    oklch(0.92 0.08 65) 0%,
-    oklch(0.77 0.17 44) 48%,
-    oklch(0.78 0.17 347) 100%
-  );
+  background: linear-gradient(135deg, var(--primary), var(--accent));
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -161,66 +192,45 @@
 
 /* Prosklené povrchy — průhledné vrstvy s rozostřením a jemným světlem. */
 @utility glass {
-  background: linear-gradient(
-    145deg,
-    oklch(0.96 0.03 330 / 11%),
-    oklch(0.45 0.13 285 / 8%)
-  );
-  border: 1px solid oklch(0.95 0.04 330 / 16%);
-  backdrop-filter: blur(24px) saturate(145%);
-  -webkit-backdrop-filter: blur(24px) saturate(145%);
-  box-shadow:
-    inset 0 1px 0 oklch(1 0 0 / 10%),
-    0 12px 36px -18px oklch(0.1 0.02 320 / 70%);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: inset 0 1px 0 var(--glass-inset), 0 10px 30px -18px var(--surface-shadow);
 }
 
 @utility glass-strong {
-  background: linear-gradient(
-    145deg,
-    oklch(0.98 0.02 40 / 15%),
-    oklch(0.61 0.18 347 / 10%) 50%,
-    oklch(0.42 0.16 273 / 10%)
-  );
-  border: 1px solid oklch(0.98 0.01 60 / 18%);
-  backdrop-filter: blur(28px) saturate(150%);
-  -webkit-backdrop-filter: blur(28px) saturate(150%);
-  box-shadow:
-    inset 0 1px 0 oklch(1 0 0 / 14%),
-    0 18px 48px -20px oklch(0.1 0.02 320 / 75%);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: inset 0 1px 0 var(--glass-inset), 0 10px 30px -18px var(--surface-shadow);
 }
 
 @utility card-soft {
-  background: linear-gradient(155deg, var(--surface-highlight), transparent), var(--card);
+  background: var(--card);
   border: 1px solid var(--border);
-  backdrop-filter: blur(22px) saturate(140%);
-  -webkit-backdrop-filter: blur(22px) saturate(140%);
-  box-shadow:
-    inset 0 1px 0 var(--surface-highlight),
-    0 12px 24px -20px var(--surface-shadow);
+  box-shadow: inset 0 1px 0 var(--surface-highlight), 0 1px 2px var(--surface-shadow), 0 12px 32px -24px var(--surface-shadow);
 }
 
 @utility editorial-label {
-  color: var(--gold);
-  font-size: 0.6875rem;
-  font-weight: 500;
-  letter-spacing: 0;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
 }
 
 @utility cosmic-surface {
-  background:
-    linear-gradient(145deg, oklch(0.72 0.2 350 / 14%), transparent 42%),
-    linear-gradient(325deg, oklch(0.52 0.19 283 / 16%), transparent 48%),
-    oklch(0.19 0.045 300 / 78%);
-  border: 1px solid oklch(0.95 0.05 340 / 18%);
-  box-shadow: inset 0 1px 0 oklch(1 0 0 / 10%), 0 28px 70px -34px oklch(0.71 0.2 350 / 45%);
-  backdrop-filter: blur(26px) saturate(150%);
-  -webkit-backdrop-filter: blur(26px) saturate(150%);
+  background: linear-gradient(160deg, color-mix(in oklab, var(--primary) 10%, transparent), transparent 55%), var(--card);
+  border: 1px solid var(--border);
+  box-shadow: inset 0 1px 0 var(--surface-highlight), 0 24px 50px -32px var(--surface-shadow);
 }
 
 @utility cosmic-button {
-  background: linear-gradient(110deg, oklch(0.63 0.21 345), oklch(0.68 0.2 25) 58%, oklch(0.72 0.18 50));
-  box-shadow: 0 14px 34px -16px oklch(0.68 0.22 350 / 75%), inset 0 1px 0 oklch(1 0 0 / 20%);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: 0 10px 24px -14px color-mix(in oklab, var(--primary) 70%, transparent);
 }
 
 @utility no-scrollbar {
@@ -292,6 +302,6 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: oklch(0.98 0.01 60 / 14%);
+  background: var(--input);
   border-radius: 9999px;
 }
