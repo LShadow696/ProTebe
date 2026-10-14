@@ -8,6 +8,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { Button } from "@/components/ui/button";
 import { FeedbackSettings } from "./FeedbackSettings";
 import { audio } from "@/lib/sound";
+import { AppearanceSettings } from "./AppearanceSettings";
 
 export function SettingsModal({
   settings,
@@ -67,7 +68,7 @@ export function SettingsModal({
       className="fixed inset-0 z-50 overflow-y-auto bg-background/95 backdrop-blur-xl"
     >
       <div className="mx-auto max-w-md px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))]">
-        <div className="flex items-center justify-between">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-background/90 pb-4 backdrop-blur-xl">
           <div>
             <p className="editorial-label">Pro Tebe</p>
             <Dialog.Title className="font-serif text-3xl">Nastavení</Dialog.Title>
@@ -77,7 +78,9 @@ export function SettingsModal({
           </Button>
         </div>
 
-        <div className="card-soft mt-4 rounded-2xl p-4">
+        <AppearanceSettings />
+
+        <div className="mt-6 border-b border-border pb-5">
           <label htmlFor="relationship-start" className="text-xs uppercase tracking-wider text-muted-foreground">
             Začátek vztahu
           </label>
@@ -145,7 +148,7 @@ function PartnerFields({
   );
 
   return (
-    <div className="card-soft mt-4 space-y-3 rounded-2xl p-4">
+    <div className="mt-6 space-y-3 border-b border-border pb-5">
       <div className="flex items-center gap-3">
         <Avatar partner={id} info={value} size="lg" />
         <div>

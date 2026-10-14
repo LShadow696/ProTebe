@@ -14,6 +14,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { createPersister } from "../lib/query-client";
+import { AppearanceProvider } from "@/lib/appearance";
 
 function NotFoundComponent() {
   return (
@@ -100,16 +101,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
     ],
     links: [
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      {
-        rel: "preconnect",
-        href: "https://fonts.gstatic.com",
-        crossOrigin: "anonymous",
-      },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Karla:wght@400&display=swap",
-      },
       {
         rel: "stylesheet",
         href: appCss,
@@ -149,10 +140,10 @@ function RootComponent() {
   const [persister] = useState(() => createPersister());
 
   const content = (
-    <>
+    <AppearanceProvider>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
-    </>
+    </AppearanceProvider>
   );
 
   if (!persister) {
