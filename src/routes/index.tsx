@@ -54,7 +54,7 @@ export const Route = createFileRoute("/")({
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://pwnz.shop/" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "theme-color", content: "#130D1C" },
+      { name: "theme-color", content: "#130D1C", media: "(prefers-color-scheme: dark)" }, { name: "theme-color", content: "#F8F6F8", media: "(prefers-color-scheme: light)" },
       {
         name: "google-site-verification",
         content: "s8kSOnfW7Q5KBBxvFjqvlDF0Nd8fte_8A-eBVUErkzg",
@@ -126,7 +126,7 @@ function App() {
       <div className="mx-auto w-full max-w-md px-4 sm:px-5">
         <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 pb-6 pt-[max(1rem,env(safe-area-inset-top))]">
           <div className="min-w-0">
-            <h1 className="truncate font-serif text-[2.35rem] italic leading-none">Pro Tebe</h1>
+            <h1 className="truncate font-serif text-[2.35rem] leading-none">Pro Tebe</h1>
             <div className="mt-2 flex min-w-0 items-center gap-2">
               <p className="editorial-label">Jen pro náš vztah</p>
               <SyncIndicator status={syncStatus} />
@@ -164,7 +164,7 @@ function App() {
                   />
                 ) : settingsFailed ? (
                   <div className="card-soft rounded-2xl p-6 text-center">
-                    <p className="font-serif text-xl italic">Nepodařilo se načíst naše data</p>
+                    <p className="font-serif text-xl">Nepodařilo se načíst naše data</p>
                     <p className="mt-1 text-xs text-muted-foreground">
                       Zkontroluj připojení a zkus to znovu.
                     </p>
@@ -286,7 +286,7 @@ function IdentityPicker({
       <div className="glow-top pointer-events-none fixed inset-0 -z-10" />
       <div className="card-soft w-full max-w-sm rounded-2xl p-7 text-center">
         <p className="editorial-label">Pro Tebe</p>
-        <h2 className="mt-3 font-serif text-3xl italic">Kdo drží tento telefon?</h2>
+        <h2 className="mt-3 font-serif text-3xl">Kdo drží tento telefon?</h2>
         <p className="mt-1 text-xs text-muted-foreground">
           Volbu můžeš kdykoliv změnit v záložce „My dva“.
         </p>

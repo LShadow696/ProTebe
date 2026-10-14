@@ -51,7 +51,7 @@ export function Wishes({ me, partners, wishes, loading }: {
     <section className="space-y-4" aria-labelledby="wishes-title">
       <div>
         <p className="editorial-label">Jen pro nás dva</p>
-        <h2 id="wishes-title" className="mt-1 font-serif text-3xl italic">Naše přání</h2>
+        <h2 id="wishes-title" className="mt-1 font-serif text-3xl">Naše přání</h2>
       </div>
 
       <div className="card-soft space-y-3 rounded-2xl p-4">

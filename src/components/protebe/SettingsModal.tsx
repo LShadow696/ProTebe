@@ -70,7 +70,7 @@ export function SettingsModal({
         <div className="flex items-center justify-between">
           <div>
             <p className="editorial-label">Pro Tebe</p>
-            <Dialog.Title className="font-serif text-3xl italic">Nastavení</Dialog.Title>
+            <Dialog.Title className="font-serif text-3xl">Nastavení</Dialog.Title>
           </div>
           <Button variant="ghost" size="icon" type="button" disabled={saving} onClick={onClose} aria-label="Zavřít" className="rounded-xl">
             <X className="h-5 w-5" />
