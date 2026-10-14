@@ -126,7 +126,7 @@ function App() {
       <div className="mx-auto w-full max-w-md px-4 sm:px-5">
         <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 pb-6 pt-[max(1rem,env(safe-area-inset-top))]">
           <div className="min-w-0">
-            <h1 className="truncate font-serif text-[2.35rem] leading-none">Pro Tebe</h1>
+            <h1 className="truncate font-serif text-[2rem] leading-tight">Pro Tebe</h1>
             <div className="mt-2 flex min-w-0 items-center gap-2">
               <p className="editorial-label">Jen pro náš vztah</p>
               <SyncIndicator status={syncStatus} />
@@ -139,7 +139,7 @@ function App() {
               type="button"
               onClick={() => { audio.haptic("selection"); setSettingsOpen(true); }}
               aria-label="Nastavení"
-              className="flex h-11 w-11 items-center justify-center rounded-xl border border-gold/20 bg-secondary/35 text-gold backdrop-blur-xl active:scale-95"
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-border bg-card/70 text-foreground backdrop-blur-xl active:scale-95"
             >
               <Settings className="h-4 w-4" />
             </Button>

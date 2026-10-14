@@ -12,3 +12,5 @@
 - Centralize tactile and sound preferences in the browser-safe sound manager; named patterns and throttling keep feedback consistent without overlapping vibrations.
 - Keep device feedback preferences local to each phone; changing sound or vibration should not change the partner's settings.
 - Use Radix dialog primitives for the settings overlay so focus trapping, Escape and focus restoration remain accessible.
+- Keep appearance in a browser-safe shared provider with phone-local persistence and live system-theme detection; data-theme controls all global surfaces independently of mood accents.
+- Render ambient motion through semantic gradient tokens on a single fixed background layer, with a static reduced-motion fallback, to preserve readability and avoid decorative overlays.
