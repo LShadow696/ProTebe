@@ -28,6 +28,8 @@
 
 ## Zbývá
 
+- [ ] Přepínání vzhledu, jemné animované přelivy a sjednocení písma i ovládání.
+
 - [x] Vylepšena přehlednost nálad, počet nepřečtených a stabilní ovládání vzkazů i při chybě.
 - [x] Jemné rozlišené vibrace, ochrana před opakováním a místní přepínače vibrací i zvuků.
 - [x] Přístupné Nastavení, potvrzení uložení a zachování neodeslaného vzkazu.
