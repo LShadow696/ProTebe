@@ -28,7 +28,7 @@
 
 ## Zbývá
 
-- [ ] Přepínání vzhledu, jemné animované přelivy a sjednocení písma i ovládání.
+- [x] Přepínání vzhledu, jemné animované přelivy a sjednocení písma i ovládání; ověřeno přepínání, zapamatování, automatický vzhled a omezení animací.
 
 - [x] Vylepšena přehlednost nálad, počet nepřečtených a stabilní ovládání vzkazů i při chybě.
 - [x] Jemné rozlišené vibrace, ochrana před opakováním a místní přepínače vibrací i zvuků.
