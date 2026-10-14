@@ -33,7 +33,7 @@ export function todayKey(d = new Date()) {
 
 export function questionFor(day: string): string {
   const n = Math.floor(Date.parse(`${day}T00:00:00Z`) / 86_400_000);
-  return QUESTIONS[((n % QUESTIONS.length) + QUESTIONS.length) % QUESTIONS.length];
+  return QUESTIONS[((n % QUESTIONS.length) + QUESTIONS.length) % QUESTIONS.length] ?? QUESTIONS[0];
 }
 
 export interface DailyAnswer {
