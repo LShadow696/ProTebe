@@ -369,7 +369,7 @@ body::before {
 }
 
 @utility glass-nav {
-  background: var(--glass-bg);
+  background: color-mix(in oklab, var(--popover) 96%, transparent);
   box-shadow: 0 -1px 12px var(--surface-shadow);
 }
 
