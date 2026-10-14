@@ -179,6 +179,7 @@ function App() {
                 ) : (
                   <SkeletonCard />
                 )}
+                <ThinkingOfYou me={identity} partners={partners} kisses={kissesQuery.data ?? []} />
                 <MoodOfDay me={identity} partners={partners} moods={moodsQuery.data ?? []} />
                 <DailyQuestion me={identity} partners={partners} />
                 <KissSync
@@ -187,7 +188,6 @@ function App() {
                   kisses={kissesQuery.data ?? []}
                   presence={presenceQuery.data ?? []}
                 />
-                <ThinkingOfYou me={identity} partners={partners} kisses={kissesQuery.data ?? []} />
               </div>
             )}
 

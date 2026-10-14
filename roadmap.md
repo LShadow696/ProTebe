@@ -28,6 +28,8 @@
 
 ## Zbývá
 
+- [ ] Jemnější typografie a barevné přelivy; nové srdíčko s efekty hned pod počítadlem.
+
 - [x] Přepínání vzhledu, jemné animované přelivy a sjednocení písma i ovládání; ověřeno přepínání, zapamatování, automatický vzhled a omezení animací.
 
 - [x] Vylepšena přehlednost nálad, počet nepřečtených a stabilní ovládání vzkazů i při chybě.

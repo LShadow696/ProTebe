@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
-import { motion } from "motion/react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Heart } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { OTHER, useSendKiss, type Kiss, type PartnerId, type PartnerInfo } from "@/lib/couple";
 import { audio } from "@/lib/sound";
@@ -92,39 +92,62 @@ export function ThinkingOfYou({
   useEffect(() => () => { if (pulseTimer.current) window.clearInterval(pulseTimer.current); }, []);
 
   const active = holding || partnerHolding;
+  const gradientId = useId();
 
   return (
-    <section className="card-soft relative overflow-hidden rounded-2xl p-5 text-center" aria-labelledby="think-title">
-      <h2 id="think-title" className="font-serif text-xl">Myslím na tebe</h2>
-      <p className="mt-1 text-xs text-muted-foreground" aria-live="polite">
+    <section className="heart-experience relative py-4 text-center" aria-labelledby="think-title" data-active={active} data-met={met}>
+      <div className="flex items-center justify-between gap-3 px-2 text-left">
+        <h2 id="think-title" className="font-serif text-xl font-medium">Myslím na tebe</h2>
+        <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground" aria-label={`${meetCount} společných dotyků`}>
+          <Heart className="size-3.5 text-primary" aria-hidden="true" />
+          <span className="tabular-nums">{meetCount}</span>
+        </span>
+      </div>
+
+      <div className="heart-stage mx-auto relative flex h-44 w-56 items-center justify-center">
+        <Button
+          variant="ghost"
+          type="button"
+          aria-label="Podrž pro Myslím na tebe"
+          aria-pressed={holding}
+          aria-describedby="think-status"
+          onPointerDown={(e) => { e.preventDefault(); start(); }}
+          onPointerUp={stop}
+          onPointerLeave={stop}
+          onPointerCancel={stop}
+          onBlur={stop}
+          onContextMenu={(e) => e.preventDefault()}
+          onKeyDown={(e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); start(); } }}
+          onKeyUp={(e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); stop(); } }}
+          className="heart-touch relative h-40 w-44 touch-none select-none rounded-2xl p-0 hover:bg-transparent active:scale-100 [-webkit-touch-callout:none]"
+        >
+          <span className="heart-wave heart-wave-first" aria-hidden="true"><Heart /></span>
+          <span className="heart-wave heart-wave-second" aria-hidden="true"><Heart /></span>
+          <svg className="heart-art" viewBox="0 0 160 148" aria-hidden="true">
+            <defs>
+              <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" className="heart-stop-light" />
+                <stop offset="46%" className="heart-stop-main" />
+                <stop offset="100%" className="heart-stop-deep" />
+              </linearGradient>
+            </defs>
+            <path fill={`url(#${gradientId})`} d="M80 135C63 122 17 91 11 61C3 20 52 1 80 31C108 1 157 20 149 61C143 91 97 122 80 135Z" />
+            <path className="heart-highlight" d="M24 52C23 29 48 17 65 31" fill="none" strokeWidth="5" strokeLinecap="round" />
+          </svg>
+          <span className="heart-spark heart-spark-one" aria-hidden="true" />
+          <span className="heart-spark heart-spark-two" aria-hidden="true" />
+          <span className="heart-spark heart-spark-three" aria-hidden="true" />
+        </Button>
+      </div>
+
+      <p id="think-status" className="mx-auto min-h-10 max-w-[18rem] text-[13px] leading-relaxed text-muted-foreground" aria-live="polite">
         {met
-          ? "Potkali jste se! ❤️"
+          ? "Právě teď jste tu spolu."
           : partnerHolding
-            ? `${partners[partnerId].name} na tebe právě myslí — podrž srdíčko taky`
+            ? `${partners[partnerId].name} na tebe právě myslí`
             : holding
-              ? "Tvoje srdíčko teď pulzuje i na druhém telefonu"
-              : "Podrž srdíčko a druhý telefon zapulzuje s tebou"}
-      </p>
-
-      <motion.button
-        type="button"
-        aria-label="Podrž pro Myslím na tebe"
-        onPointerDown={(e) => { e.preventDefault(); start(); }}
-        onPointerUp={stop}
-        onPointerLeave={stop}
-        onPointerCancel={stop}
-        onContextMenu={(e) => e.preventDefault()}
-        onKeyDown={(e) => { if (e.key === " " || e.key === "Enter") start(); }}
-        onKeyUp={stop}
-        animate={active ? { scale: [1, met ? 1.35 : 1.15, 1] } : { scale: 1 }}
-        transition={active ? { duration: 0.9, repeat: Infinity } : { duration: 0.2 }}
-        className="mx-auto mt-4 flex h-28 w-28 touch-none select-none items-center justify-center rounded-full border border-border bg-secondary/40 [-webkit-touch-callout:none]"
-      >
-        <Heart className={`h-14 w-14 text-primary ${active ? "fill-primary" : "fill-primary/15"}`} />
-      </motion.button>
-
-      <p className="mt-3 text-[11px] text-muted-foreground">
-        Společných dotyků: <span className="text-gold">{meetCount}</span>
+              ? "Posílám ti kousek svého srdce…"
+              : `Pro ${partners[partnerId].name}, s láskou.`}
       </p>
     </section>
   );
