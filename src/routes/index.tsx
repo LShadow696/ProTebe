@@ -15,6 +15,7 @@ import { Profile } from "@/components/protebe/Profile";
 import { SettingsModal } from "@/components/protebe/SettingsModal";
 import { Wishes } from "@/components/protebe/Wishes";
 import { MoodOfDay } from "@/components/protebe/MoodOfDay";
+import { DailyQuestion } from "@/components/protebe/DailyQuestion";
 import { MOODS, isToday, useMoodTheme, useMoods } from "@/lib/mood";
 import {
   useCoupleSession,
@@ -179,6 +180,7 @@ function App() {
                   <SkeletonCard />
                 )}
                 <MoodOfDay me={identity} partners={partners} moods={moodsQuery.data ?? []} />
+                <DailyQuestion me={identity} partners={partners} />
                 <KissSync
                   me={identity}
                   partners={partners}
