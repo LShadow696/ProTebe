@@ -14,3 +14,4 @@
 - Use Radix dialog primitives for the settings overlay so focus trapping, Escape and focus restoration remain accessible.
 - Keep appearance in a browser-safe shared provider with phone-local persistence and live system-theme detection; data-theme controls all global surfaces independently of mood accents.
 - Render ambient motion through semantic gradient tokens on a single fixed background layer, with a static reduced-motion fallback, to preserve readability and avoid decorative overlays.
+- Keep the interactive heart's visuals CSS-driven within a stable design-system Button hit area; reduced motion must retain state feedback without looping transforms.
