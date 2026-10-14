@@ -42,7 +42,7 @@ export function MoodOfDay({ me, partners, moods }: {
   return (
     <section className="card-soft rounded-2xl p-4" aria-labelledby="mood-title">
       <div className="flex items-center justify-between gap-3">
-        <div><p className="editorial-label">Jak se dnes máme</p><h2 id="mood-title" className="mt-1 font-serif text-2xl italic">Stav dne</h2></div>
+        <div><p className="editorial-label">Jak se dnes máme</p><h2 id="mood-title" className="mt-1 font-serif text-2xl">Stav dne</h2></div>
         <p className="max-w-[55%] text-right text-xs text-muted-foreground">
           {partners[other].name}:{" "}
           {theirs ? `${MOODS[theirs].emoji} ${MOODS[theirs].label}` : "zatím nenastaveno"}

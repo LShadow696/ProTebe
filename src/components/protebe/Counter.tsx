@@ -74,7 +74,7 @@ export function Counter({
         className="mt-3 flex items-end gap-3"
       >
         <p className="text-gold-shimmer font-serif text-7xl leading-none">{days}</p>
-        <p className="mb-1 font-serif text-2xl italic text-foreground/80">
+        <p className="mb-1 font-serif text-2xl text-foreground/80">
           {days === 1 ? "den" : days >= 2 && days <= 4 ? "dny" : "dní"}
         </p>
       </motion.div>

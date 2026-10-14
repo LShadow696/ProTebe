@@ -68,6 +68,27 @@ export type Database = {
         }
         Relationships: []
       }
+      daily_answers: {
+        Row: {
+          answer: string
+          day: string
+          partner: string
+          updated_at: string
+        }
+        Insert: {
+          answer: string
+          day: string
+          partner: string
+          updated_at?: string
+        }
+        Update: {
+          answer?: string
+          day?: string
+          partner?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       events: {
         Row: {
           all_day: boolean

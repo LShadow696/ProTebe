@@ -120,7 +120,7 @@ function Consent() {
           </p>
         ) : !signedIn ? (
           <form onSubmit={signIn}>
-            <h1 className="mt-5 font-serif text-3xl italic">Přihlas se</h1>
+            <h1 className="mt-5 font-serif text-3xl">Přihlas se</h1>
             <p className="mt-3 text-xs text-muted-foreground">
               Zadej náš tajný kód, ať můžeš povolit přístup.
             </p>
@@ -148,7 +148,7 @@ function Consent() {
           </p>
         ) : (
           <>
-            <h1 className="mt-5 font-serif text-3xl italic">
+            <h1 className="mt-5 font-serif text-3xl">
               Povolit {details.client?.name ?? "aplikaci"}?
             </h1>
             <p className="mt-3 text-xs text-muted-foreground">

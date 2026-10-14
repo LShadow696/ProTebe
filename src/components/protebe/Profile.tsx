@@ -51,7 +51,7 @@ export function Profile({
           />
         </div>
         <p className="editorial-label mt-5">My dva</p>
-        <h2 className="mt-1 font-serif text-3xl italic">
+        <h2 className="mt-1 font-serif text-3xl">
           {partners.frantisek.name} &amp; {partners.michaela.name}
         </h2>
         <p className="mt-1 text-xs text-muted-foreground">

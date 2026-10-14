@@ -154,6 +154,7 @@ const TABLES = [
   "presence",
   "events",
   "wishes",
+  "daily_answers",
 ] as const;
 
 export type SyncStatus = "connecting" | "synced" | "offline" | "error";

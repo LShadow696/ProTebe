@@ -42,7 +42,7 @@ export function Lock() {
         </div>
         <div className="mt-7 text-center">
           <p className="editorial-label">Jen pro náš vztah</p>
-          <h1 className="mt-3 font-serif text-5xl italic leading-none">Pro Tebe</h1>
+          <h1 className="mt-3 font-serif text-5xl leading-none">Pro Tebe</h1>
           <p className="mx-auto mt-4 max-w-xs text-sm leading-relaxed text-muted-foreground">
             Bezpečný prostor pro naše chvíle, vzkazy a společný příběh.
           </p>
