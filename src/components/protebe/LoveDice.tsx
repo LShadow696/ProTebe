@@ -7,15 +7,15 @@ import { audio } from "@/lib/sound";
 import { supabase } from "@/integrations/supabase/client";
 import type { PartnerId, PartnerInfo } from "@/lib/couple";
 
-const DEFAULTS = {
+type ListKey = "actions" | "places" | "positions" | "moods";
+type Lists = Record<ListKey, string[]>;
+
+const DEFAULTS: Lists = {
   actions: ["Polib", "Olízni", "Pomasíruj", "Pohlaď", "Kousni jemně", "Fouknu na", "Lechtej", "Políbej pomalu"],
   places: ["krk", "ústa", "ucho", "záda", "zadeček", "stehna", "bříško", "prsa", "ruce", "kde chceš ty"],
   positions: ["Zezadu", "Ona nahoře", "On nahoře", "Na lžičky", "Vsedě v objetí", "Ve stoje", "Na boku", "Překvapení – vyber ty"],
   moods: ["pomalu", "s očima zavřenýma", "na 1 minutu", "bez rukou", "šeptem", "ve tmě", "s pusinkou navíc"],
-} as const;
-
-type ListKey = keyof typeof DEFAULTS;
-type Lists = Record<ListKey, string[]>;
+};
 
 const LIST_LABELS: Record<ListKey, string> = {
   actions: "Co dělat (doteky)",
