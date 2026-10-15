@@ -15,6 +15,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { createPersister } from "../lib/query-client";
 import { AppearanceProvider } from "@/lib/appearance";
+import { GoogleTag } from "@/components/protebe/GoogleTag";
 
 function NotFoundComponent() {
   return (
@@ -141,6 +142,7 @@ function RootComponent() {
 
   const content = (
     <AppearanceProvider>
+      <GoogleTag />
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
     </AppearanceProvider>
