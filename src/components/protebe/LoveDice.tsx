@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { audio } from "@/lib/sound";
 import { supabase } from "@/integrations/supabase/client";
+import { pushToPartner } from "@/lib/push";
 import type { PartnerId, PartnerInfo } from "@/lib/couple";
 
 type ListKey = "actions" | "places" | "positions" | "moods";
