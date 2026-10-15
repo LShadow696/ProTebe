@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion } from "motion/react";
 import { ChevronLeft, ChevronRight, History } from "lucide-react";
 import { useSignedUrls, type Moment } from "@/lib/couple";
-import { haptic } from "@/lib/sound";
+import { audio } from "@/lib/sound";
 
 const MILESTONES: { days: number; label: string }[] = [
   { days: 7, label: "Před týdnem" },
@@ -62,7 +62,7 @@ export function Memories({ moments }: { moments: Moment[] }) {
   const cur = memories[idx]!;
   const url = urls.data?.[cur.moment.storage_path];
   const go = (d: number) => {
-    haptic("selection");
+    audio.haptic("selection");
     setI((v) => (v + d + memories.length) % memories.length);
   };
 

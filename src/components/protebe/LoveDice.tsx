@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { Dices, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { haptic, playChime } from "@/lib/sound";
+import { audio } from "@/lib/sound";
 import type { PartnerId, PartnerInfo } from "@/lib/couple";
 
 const ACTIONS = ["Polib", "Olízni", "Pomasíruj", "Pohlaď", "Kousni jemně", "Fouknu na", "Lechtej", "Políbej pomalu"];
@@ -22,7 +22,7 @@ export function LoveDice({ me, partners }: { me: PartnerId; partners: Record<Par
 
   const throwDice = () => {
     const who: PartnerId = Math.random() < 0.5 ? me : me === "frantisek" ? "michaela" : "frantisek";
-    haptic("success");
+    audio.haptic("success");
     setRoll((r) => r + 1);
     setResult(null);
     setTimeout(() => {
@@ -31,7 +31,7 @@ export function LoveDice({ me, partners }: { me: PartnerId; partners: Record<Par
           ? [partners[who].name, pick(ACTIONS), pick(PLACES), pick(MOODS)]
           : [pick(POSITIONS), pick(MOODS)],
       );
-      playChime();
+      audio.playChime();
     }, 650);
   };
 
@@ -41,7 +41,7 @@ export function LoveDice({ me, partners }: { me: PartnerId; partners: Record<Par
         <p className="editorial-label">Jen pro nás · 18+</p>
         <h3 className="mt-1 text-lg font-semibold">Kostky lásky 🎲</h3>
         <p className="mt-1 text-sm text-muted-foreground">Hravé kostky pro společné večery. Obsah je skrytý.</p>
-        <Button className="mt-3 w-full" variant="secondary" onClick={() => { haptic("selection"); setOpen(true); }}>
+        <Button className="mt-3 w-full" variant="secondary" onClick={() => { audio.haptic("selection"); setOpen(true); }}>
           Otevřít
         </Button>
       </section>
@@ -58,7 +58,7 @@ export function LoveDice({ me, partners }: { me: PartnerId; partners: Record<Par
       </div>
       <div className="mt-2 grid grid-cols-2 gap-2">
         {(["touch", "position"] as Mode[]).map((m) => (
-          <Button key={m} variant={mode === m ? "default" : "outline"} onClick={() => { haptic("selection"); setMode(m); setResult(null); }}>
+          <Button key={m} variant={mode === m ? "default" : "outline"} onClick={() => { audio.haptic("selection"); setMode(m); setResult(null); }}>
             {m === "touch" ? "Doteky" : "Polohy"}
           </Button>
         ))}

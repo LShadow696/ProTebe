@@ -9,6 +9,9 @@ import { Chat } from "@/components/protebe/Chat";
 import { Counter } from "@/components/protebe/Counter";
 import { KissSync } from "@/components/protebe/KissSync";
 import { ThinkingOfYou } from "@/components/protebe/ThinkingOfYou";
+import { Memories } from "@/components/protebe/Memories";
+import { CoupleStats } from "@/components/protebe/CoupleStats";
+import { LoveDice } from "@/components/protebe/LoveDice";
 import { Lock } from "@/components/protebe/Lock";
 import { Moments } from "@/components/protebe/Moments";
 import { Profile } from "@/components/protebe/Profile";
@@ -180,6 +183,7 @@ function App() {
                   <SkeletonCard />
                 )}
                 <ThinkingOfYou me={identity} partners={partners} kisses={kissesQuery.data ?? []} />
+                <Memories moments={momentsQuery.data ?? []} />
                 <MoodOfDay me={identity} partners={partners} moods={moodsQuery.data ?? []} />
                 <DailyQuestion me={identity} partners={partners} />
                 <KissSync
@@ -220,6 +224,13 @@ function App() {
             )}
 
             {tab === "us" && (
+              <div className="space-y-4">
+              <CoupleStats
+                kisses={kissesQuery.data ?? []}
+                messages={messagesQuery.data ?? []}
+                moments={momentsQuery.data ?? []}
+              />
+              <LoveDice me={identity} partners={partners} />
               <Profile
                 me={identity}
                 partners={partners}
@@ -232,8 +243,8 @@ function App() {
                 }}
                 onOpenSettings={() => setSettingsOpen(true)}
                 onChanged={() => refresh("couple_settings")}
-
               />
+              </div>
             )}
           </motion.div>
         </AnimatePresence>
