@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { motion } from "motion/react";
-import { Dices, EyeOff } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { EyeOff, Hand, Sparkles, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { audio } from "@/lib/sound";
 import type { PartnerId, PartnerInfo } from "@/lib/couple";
@@ -14,34 +14,75 @@ const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)]!;
 
 type Mode = "touch" | "position";
 
+// Pip positions on a 3×3 grid (1-9, row-major)
+const PIPS: Record<number, number[]> = {
+  1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9],
+};
+// Cube rotation that brings face n to the front
+const FACE_ROT: Record<number, { x: number; y: number }> = {
+  1: { x: 0, y: 0 }, 2: { x: 0, y: -90 }, 3: { x: -90, y: 0 }, 4: { x: 90, y: 0 }, 5: { x: 0, y: 90 }, 6: { x: 0, y: 180 },
+};
+
+function Face({ n }: { n: number }) {
+  return (
+    <div className={`dice-face dice-face-${n}`}>
+      {Array.from({ length: 9 }, (_, i) => (
+        <span key={i} className={PIPS[n]!.includes(i + 1) ? "dice-pip" : ""} />
+      ))}
+    </div>
+  );
+}
+
 export function LoveDice({ me, partners }: { me: PartnerId; partners: Record<PartnerId, PartnerInfo> }) {
+  const reduce = useReducedMotion();
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<Mode>("touch");
-  const [roll, setRoll] = useState(0);
+  const [rolling, setRolling] = useState(false);
+  const [rot, setRot] = useState({ x: -20, y: 30 });
   const [result, setResult] = useState<string[] | null>(null);
 
   const throwDice = () => {
+    if (rolling) return;
     const who: PartnerId = Math.random() < 0.5 ? me : me === "frantisek" ? "michaela" : "frantisek";
-    audio.haptic("success");
-    setRoll((r) => r + 1);
+    const face = 1 + Math.floor(Math.random() * 6);
+    const target = FACE_ROT[face]!;
+    const spins = reduce ? 0 : 2 + Math.floor(Math.random() * 2);
+    audio.haptic("light");
+    setRolling(true);
     setResult(null);
+    setRot((r) => ({
+      x: Math.ceil(r.x / 360) * 360 + spins * 360 + target.x - 12,
+      y: Math.ceil(r.y / 360) * 360 + spins * 360 + target.y + 14,
+    }));
     setTimeout(() => {
       setResult(
         mode === "touch"
           ? [partners[who].name, pick(ACTIONS), pick(PLACES), pick(MOODS)]
           : [pick(POSITIONS), pick(MOODS)],
       );
+      setRolling(false);
+      audio.haptic("success");
       audio.playChime();
-    }, 650);
+    }, reduce ? 150 : 1100);
   };
 
   if (!open) {
     return (
-      <section className="card-soft rounded-2xl p-5">
-        <p className="editorial-label">Jen pro nás · 18+</p>
-        <h3 className="mt-1 text-lg font-semibold">Kostky lásky 🎲</h3>
-        <p className="mt-1 text-sm text-muted-foreground">Hravé kostky pro společné večery. Obsah je skrytý.</p>
-        <Button className="mt-3 w-full" variant="secondary" onClick={() => { audio.haptic("selection"); setOpen(true); }}>
+      <section className="card-soft relative overflow-hidden rounded-2xl p-5">
+        <div className="dice-glow pointer-events-none absolute inset-0" aria-hidden />
+        <div className="relative flex items-center gap-4">
+          <div className="dice-stage shrink-0 scale-[0.6]" aria-hidden>
+            <div className="dice-cube" style={{ transform: "rotateX(-22deg) rotateY(32deg)" }}>
+              {[1, 2, 3, 4, 5, 6].map((n) => <Face key={n} n={n} />)}
+            </div>
+          </div>
+          <div className="min-w-0">
+            <p className="editorial-label">Jen pro nás · 18+</p>
+            <h3 className="mt-1 text-lg font-semibold">Kostky lásky</h3>
+            <p className="mt-0.5 text-sm text-muted-foreground">Hravé kostky pro společné večery. Obsah je skrytý.</p>
+          </div>
+        </div>
+        <Button className="relative mt-4 w-full" variant="secondary" onClick={() => { audio.haptic("selection"); setOpen(true); }}>
           Otevřít
         </Button>
       </section>
@@ -49,51 +90,110 @@ export function LoveDice({ me, partners }: { me: PartnerId; partners: Record<Par
   }
 
   return (
-    <section className="card-soft rounded-2xl p-5">
-      <div className="flex items-center justify-between">
+    <section className="card-soft relative overflow-hidden rounded-2xl p-5">
+      <div className="dice-glow pointer-events-none absolute inset-0" aria-hidden />
+      <div className="relative flex items-center justify-between">
         <p className="editorial-label">Kostky lásky · 18+</p>
-        <button type="button" aria-label="Skrýt" onClick={() => { setOpen(false); setResult(null); }} className="flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground">
+        <button
+          type="button"
+          aria-label="Skrýt"
+          onClick={() => { audio.haptic("selection"); setOpen(false); setResult(null); }}
+          className="-mr-2 flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary"
+        >
           <EyeOff className="h-4 w-4" />
         </button>
       </div>
-      <div className="mt-2 grid grid-cols-2 gap-2">
-        {(["touch", "position"] as Mode[]).map((m) => (
-          <Button key={m} variant={mode === m ? "default" : "outline"} onClick={() => { audio.haptic("selection"); setMode(m); setResult(null); }}>
-            {m === "touch" ? "Doteky" : "Polohy"}
-          </Button>
-        ))}
+
+      <div role="tablist" className="relative mt-2 grid grid-cols-2 gap-1 rounded-full bg-secondary p-1">
+        {(["touch", "position"] as Mode[]).map((m) => {
+          const active = mode === m;
+          return (
+            <button
+              key={m}
+              role="tab"
+              aria-selected={active}
+              type="button"
+              disabled={rolling}
+              onClick={() => { audio.haptic("selection"); setMode(m); setResult(null); }}
+              className="relative flex h-10 items-center justify-center gap-1.5 rounded-full text-sm font-medium"
+            >
+              {active && (
+                <motion.span layoutId="dice-mode" className="absolute inset-0 rounded-full bg-card shadow-sm" transition={{ type: "spring", stiffness: 400, damping: 34 }} />
+              )}
+              <span className={`relative flex items-center gap-1.5 ${active ? "text-foreground" : "text-muted-foreground"}`}>
+                {m === "touch" ? <Hand className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
+                {m === "touch" ? "Doteky" : "Polohy"}
+              </span>
+            </button>
+          );
+        })}
       </div>
-      <div className="mt-4 flex min-h-36 flex-col items-center justify-center text-center">
+
+      <button
+        type="button"
+        onClick={throwDice}
+        aria-label="Hodit kostkou"
+        className="dice-stage relative mx-auto mt-6 flex flex-col items-center"
+      >
         <motion.div
-          key={roll}
-          initial={{ rotate: 0, scale: 1 }}
-          animate={roll ? { rotate: [0, 200, 400, 720], scale: [1, 1.2, 0.9, 1] } : {}}
-          transition={{ duration: 0.65, ease: "easeOut" }}
-          className="text-primary"
+          animate={rolling && !reduce ? { y: [0, -46, 0, -10, 0] } : { y: 0 }}
+          transition={{ duration: 1.1, times: [0, 0.35, 0.7, 0.85, 1], ease: "easeOut" }}
         >
-          <Dices className="h-12 w-12" />
-        </motion.div>
-        {result && (
-          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-3 space-y-1">
-            {mode === "touch" ? (
-              <>
-                <p className="text-xs text-muted-foreground">Na řadě: {result[0]}</p>
-                <p className="text-xl font-semibold">{result[1]} · {result[2]}</p>
-                <p className="text-sm text-muted-foreground">{result[3]}</p>
-              </>
-            ) : (
-              <>
-                <p className="text-xl font-semibold">{result[0]}</p>
-                <p className="text-sm text-muted-foreground">{result[1]}</p>
-              </>
-            )}
+          <motion.div
+            className="dice-cube"
+            animate={{ rotateX: rot.x, rotateY: rot.y }}
+            transition={{ duration: reduce ? 0.15 : 1.1, ease: [0.2, 0.8, 0.25, 1] }}
+          >
+            {[1, 2, 3, 4, 5, 6].map((n) => <Face key={n} n={n} />)}
           </motion.div>
-        )}
+        </motion.div>
+        <motion.div
+          className="dice-shadow mt-5"
+          animate={rolling && !reduce ? { scale: [1, 0.55, 1, 0.85, 1], opacity: [0.9, 0.4, 0.9, 0.7, 0.9] } : { scale: 1, opacity: 0.9 }}
+          transition={{ duration: 1.1, times: [0, 0.35, 0.7, 0.85, 1] }}
+        />
+      </button>
+
+      <div className="relative mt-4 flex min-h-32 items-center justify-center" aria-live="polite">
+        <AnimatePresence mode="wait">
+          {result ? (
+            <motion.div
+              key={result.join("|")}
+              initial={{ opacity: 0, y: 10, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.35, ease: "easeOut" }}
+              className="w-full rounded-2xl border border-border/60 bg-card/70 p-4 text-center backdrop-blur"
+            >
+              {mode === "touch" ? (
+                <>
+                  <p className="text-xs font-medium text-muted-foreground">Na řadě je <span className="text-primary">{result[0]}</span></p>
+                  <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+                    <span className="rounded-full bg-primary/12 px-3 py-1.5 text-lg font-semibold text-primary">{result[1]}</span>
+                    <span className="rounded-full bg-secondary px-3 py-1.5 text-lg font-semibold">{result[2]}</span>
+                  </div>
+                  <p className="mt-2 text-sm text-muted-foreground">{result[3]}</p>
+                </>
+              ) : (
+                <>
+                  <p className="text-xl font-semibold">{result[0]}</p>
+                  <p className="mt-1.5 inline-block rounded-full bg-secondary px-3 py-1 text-sm text-muted-foreground">{result[1]}</p>
+                </>
+              )}
+            </motion.div>
+          ) : (
+            <motion.p key="hint" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="text-sm text-muted-foreground">
+              {rolling ? "Kostka se kutálí…" : "Ťukněte na kostku nebo na tlačítko"}
+            </motion.p>
+          )}
+        </AnimatePresence>
       </div>
-      <Button className="mt-2 w-full" size="lg" onClick={throwDice}>
-        Hodit kostkou
+
+      <Button className="relative mt-2 w-full gap-2" size="lg" onClick={throwDice} disabled={rolling}>
+        <RotateCcw className={`h-4 w-4 ${rolling && !reduce ? "animate-spin" : ""}`} />
+        {result ? "Hodit znovu" : "Hodit kostkou"}
       </Button>
-      <p className="mt-2 text-center text-[11px] text-muted-foreground">Vždy jen to, co je oběma příjemné. Kdykoli můžete přehodit.</p>
+      <p className="relative mt-2 text-center text-[11px] text-muted-foreground">Vždy jen to, co je oběma příjemné. Kdykoli můžete přehodit.</p>
     </section>
   );
 }

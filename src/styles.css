@@ -433,3 +433,24 @@ body::before {
   .heart-experience[data-active="true"] .heart-wave, .heart-experience[data-met="true"] .heart-spark, .heart-stop-light { animation: none; }
   .heart-experience[data-active="true"] .heart-art { filter: drop-shadow(0 4px 10px var(--heart-shadow)); }
 }
+
+/* 3D love dice */
+.dice-stage { perspective: 600px; }
+.dice-cube { position: relative; width: 76px; height: 76px; transform-style: preserve-3d; }
+.dice-face {
+  position: absolute; inset: 0;
+  display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  padding: 12px; border-radius: 18px;
+  background: linear-gradient(145deg, var(--heart-light), var(--heart-main) 55%, var(--heart-deep));
+  box-shadow: inset 0 2px 0 color-mix(in oklab, var(--heart-shine) 70%, transparent), inset 0 -6px 12px color-mix(in oklab, var(--heart-deep) 60%, transparent);
+  backface-visibility: hidden;
+}
+.dice-pip { width: 11px; height: 11px; margin: auto; border-radius: 9999px; background: var(--heart-shine); box-shadow: inset 0 2px 3px color-mix(in oklab, var(--heart-deep) 70%, transparent); }
+.dice-face-1 { transform: translateZ(38px); }
+.dice-face-2 { transform: rotateY(90deg) translateZ(38px); }
+.dice-face-3 { transform: rotateX(90deg) translateZ(38px); }
+.dice-face-4 { transform: rotateX(-90deg) translateZ(38px); }
+.dice-face-5 { transform: rotateY(-90deg) translateZ(38px); }
+.dice-face-6 { transform: rotateY(180deg) translateZ(38px); }
+.dice-shadow { width: 70px; height: 12px; border-radius: 9999px; background: radial-gradient(closest-side, var(--heart-shadow), transparent); }
+.dice-glow { background: radial-gradient(circle at 50% 35%, color-mix(in oklab, var(--heart-main) 22%, transparent), transparent 70%); }
