@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { audio } from "@/lib/sound";
 import { supabase } from "@/integrations/supabase/client";
+import { pushToPartner } from "@/lib/push";
 import type { PartnerId, PartnerInfo } from "@/lib/couple";
 
 type ListKey = "actions" | "places" | "positions" | "moods";
@@ -140,14 +141,19 @@ export function LoveDice({ me, partners }: { me: PartnerId; partners: Record<Par
       y: Math.ceil(r.y / 360) * 360 + spins * 360 + target.y + 14,
     }));
     setTimeout(() => {
-      setResult(
+      const rolled =
         mode === "touch"
           ? [partners[who].name, pick(L.actions), pick(L.places), pick(L.moods)]
-          : [pick(L.positions), pick(L.moods)],
-      );
+          : [pick(L.positions), pick(L.moods)];
+      setResult(rolled);
       setRolling(false);
       audio.haptic("success");
       audio.playChime();
+      const text =
+        mode === "touch"
+          ? `${rolled[0]}: ${rolled[1]} · ${rolled[2]} · ${rolled[3]}`
+          : `${rolled[0]} · ${rolled[1]}`;
+      pushToPartner(me, `🎲 Kostky lásky — hodil/a ${partners[me].name}`, text, "dice");
     }, reduce ? 150 : 1100);
   };
 
