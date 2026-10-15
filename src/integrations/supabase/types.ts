@@ -89,6 +89,24 @@ export type Database = {
         }
         Relationships: []
       }
+      dice_lists: {
+        Row: {
+          items: string[]
+          key: string
+          updated_at: string
+        }
+        Insert: {
+          items?: string[]
+          key: string
+          updated_at?: string
+        }
+        Update: {
+          items?: string[]
+          key?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       events: {
         Row: {
           all_day: boolean
