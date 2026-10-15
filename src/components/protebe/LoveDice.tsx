@@ -19,9 +19,9 @@ export function LoveDice({ me, partners }: { me: PartnerId; partners: Record<Par
   const [mode, setMode] = useState<Mode>("touch");
   const [roll, setRoll] = useState(0);
   const [result, setResult] = useState<string[] | null>(null);
-  const who = Math.random() < 0.5 ? me : me === "frantisek" ? "michaela" : "frantisek";
 
   const throwDice = () => {
+    const who: PartnerId = Math.random() < 0.5 ? me : me === "frantisek" ? "michaela" : "frantisek";
     haptic("success");
     setRoll((r) => r + 1);
     setResult(null);
