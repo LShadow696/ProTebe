@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { queuedPhotoUrls, saveOrQueue, type OfflineNotice } from "@/lib/offline-queue";
+import { offlineRow } from "@/lib/offline-rules";
 
 export const COUPLE_EMAIL = "my@protebe.app";
 export const BUCKET = "moments";
@@ -456,13 +458,17 @@ export function useSignedUrls(paths: string[]) {
     refetchInterval: 4 * 60 * 1000,
     refetchOnWindowFocus: "always",
     queryFn: async (): Promise<Record<string, string>> => {
-      const { data, error } = await supabase.storage.from(BUCKET).createSignedUrls(paths, 5 * 60);
-      if (error) throw error;
+      const queued = await queuedPhotoUrls(paths).catch(() => ({} as Record<string, string>));
+      const remotePaths = paths.filter((path) => !queued[path]);
       const map: Record<string, string> = {};
-      (data ?? []).forEach((item) => {
-        if (item.path && item.signedUrl) map[item.path] = item.signedUrl;
-      });
-      return map;
+      if (remotePaths.length > 0) {
+        const { data, error } = await supabase.storage.from(BUCKET).createSignedUrls(remotePaths, 5 * 60);
+        if (error) throw error;
+        (data ?? []).forEach((item) => {
+          if (item.path && item.signedUrl) map[item.path] = item.signedUrl;
+        });
+      }
+      return { ...map, ...queued };
     },
   });
 }
@@ -561,14 +567,14 @@ export function useSendMessage() {
       body,
       replyTo,
       imagePath,
-    }: { me: PartnerId; body: string; replyTo?: string | null; imagePath?: string | null }) => {
-      const { data, error } = await supabase
-        .from("messages")
-        .insert({ author: me, body, reply_to: replyTo ?? null, image_path: imagePath ?? null })
-        .select()
-        .single();
-      if (error) throw error;
-      return data;
+      notice,
+    }: { me: PartnerId; body: string; replyTo?: string | null; imagePath?: string | null; notice?: OfflineNotice }) => {
+      return saveOrQueue({
+        table: "messages",
+        action: "insert",
+        row: { id: crypto.randomUUID(), author: me, body, reply_to: replyTo ?? null, image_path: imagePath ?? null },
+        ...(notice ? { notice } : {}),
+      });
     },
     onMutate: async (newMsg) => {
       await queryClient.cancelQueries({ queryKey: ["messages"] });
@@ -592,8 +598,8 @@ export function useSendMessage() {
     onError: (err, newMsg, context) => {
       queryClient.setQueryData(["messages"], context?.previous);
     },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ["messages"] });
+    onSuccess: (result) => {
+      if (!result.queued) queryClient.invalidateQueries({ queryKey: ["messages"] });
     },
   });
 }
@@ -602,11 +608,12 @@ export function useReactToMessage() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ me, id, reaction }: { me: PartnerId; id: string; reaction: string | null }) => {
-      const { error } = await supabase
-        .from("messages")
-        .update({ reaction, reaction_by: reaction ? me : null })
-        .eq("id", id);
-      if (error) throw error;
+      return saveOrQueue({
+        table: "messages",
+        action: "update",
+        row: { reaction, reaction_by: reaction ? me : null },
+        match: { id },
+      });
     },
     onMutate: async ({ me, id, reaction }) => {
       await queryClient.cancelQueries({ queryKey: ["messages"] });
@@ -630,9 +637,13 @@ export function useReactToMessage() {
 export function useMarkMessagesRead() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ me, ids }: { me: PartnerId, ids: string[] }) => {
-      const { error } = await supabase.from("messages").update({ read_at: new Date().toISOString() }).in("id", ids);
-      if (error) throw error;
+    mutationFn: async ({ me: _me, ids }: { me: PartnerId, ids: string[] }) => {
+      return saveOrQueue({
+        table: "messages",
+        action: "update",
+        row: { read_at: new Date().toISOString() },
+        matchIn: { column: "id", values: ids },
+      });
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["messages"] });
@@ -644,9 +655,17 @@ export function useSendKiss() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ me, kind }: { me: PartnerId, kind: string }) => {
-      const { data, error } = await supabase.from("kisses").insert({ author: me, kind }).select().single();
-      if (error) throw error;
-      return data;
+      return saveOrQueue({
+        table: "kisses",
+        action: "insert",
+        row: { id: crypto.randomUUID(), author: me, kind },
+        notice: {
+          me,
+          title: `${me === "frantisek" ? "František" : "Michaela"} na tebe myslí 💋`,
+          body: kind === "hug" ? "Posílám ti objetí" : kind === "poke" ? "Šťouchám do tebe" : "Posílám ti pusinku",
+          tag: "kiss",
+        },
+      });
     },
     onMutate: async (newKiss) => {
       await queryClient.cancelQueries({ queryKey: ["kisses"] });
@@ -707,8 +726,12 @@ export function useToggleWish() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (wish: Wish) => {
-      const { error } = await supabase.from("wishes").update({ done: !wish.done, done_at: wish.done ? null : new Date().toISOString() }).eq("id", wish.id);
-      if (error) throw error;
+      return saveOrQueue({
+        table: "wishes",
+        action: "update",
+        row: { done: !wish.done, done_at: wish.done ? null : new Date().toISOString() },
+        match: { id: wish.id },
+      });
     },
     onMutate: async (updated) => {
       await queryClient.cancelQueries({ queryKey: ["wishes"] });
@@ -730,13 +753,14 @@ export function useToggleWish() {
 export function useDeleteWish() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from("wishes").delete().eq("id", id);
-      if (error) throw error;
+    mutationFn: async (id: string) => saveOrQueue({ table: "wishes", action: "delete", match: { id } }),
+    onMutate: async (id) => {
+      await queryClient.cancelQueries({ queryKey: ["wishes"] });
+      const previous = queryClient.getQueryData<Wish[]>(["wishes"]);
+      queryClient.setQueryData<Wish[]>(["wishes"], (old = []) => old.filter((wish) => wish.id !== id));
+      return { previous };
     },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ["wishes"] });
-    },
+    onError: (_error, _id, context) => queryClient.setQueryData(["wishes"], context?.previous),
   });
 }
 
@@ -757,11 +781,21 @@ export function useAddEvent() {
 export function useAddWish() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (wish: Pick<Wish, "title" | "author"> & { note?: string | null; visibility?: string; reveal_at?: string | null }) => {
-      const { data, error } = await supabase.from("wishes").insert(wish).select().single();
-      if (error) throw error;
-      return data;
+    mutationFn: async (wish: Pick<Wish, "title" | "author"> & { note?: string | null; visibility?: string; reveal_at?: string | null; notice?: OfflineNotice }) => {
+      const { notice, ...values } = wish;
+      return saveOrQueue({ table: "wishes", action: "insert", row: { ...values, id: crypto.randomUUID() }, ...(notice ? { notice } : {}) });
     },
+    onMutate: async (wish) => {
+      await queryClient.cancelQueries({ queryKey: ["wishes"] });
+      const previous = queryClient.getQueryData<Wish[]>(["wishes"]);
+      const { notice: _notice, ...values } = wish;
+      queryClient.setQueryData<Wish[]>(["wishes"], (old = []) => [
+        offlineRow("wishes", values, `temp-${crypto.randomUUID()}`, new Date().toISOString()) as unknown as Wish,
+        ...old,
+      ]);
+      return { previous };
+    },
+    onError: (_error, _wish, context) => queryClient.setQueryData(["wishes"], context?.previous),
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["wishes"] });
     },

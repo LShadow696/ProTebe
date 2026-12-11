@@ -2,7 +2,7 @@
 - [x] F0 Audit
 - [x] F1 Dvě samostatné identity
 - [ ] F1b Zrušit společný kód, až se oba přihlásí vlastním (čeká na tebe)
-- [ ] F2 Trvalá offline fronta a stav synchronizace
+- [x] F2 Trvalá offline fronta a stav synchronizace
 - [ ] F3 Upozornění: diskrétní režim, deduplikace, vypršení
 - [ ] F4 Design systém (auto vzhled)
 - [ ] F5 Přizpůsobitelné Domů, společné cíle, alba

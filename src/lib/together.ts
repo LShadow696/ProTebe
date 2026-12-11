@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { PartnerId } from "@/lib/couple";
+import { saveOrQueue } from "@/lib/offline-queue";
+import { offlineRow } from "@/lib/offline-rules";
 
 export interface Promise_ {
   id: string;
@@ -102,26 +104,48 @@ export function useTableWrite(table: Table) {
   const queryClient = useQueryClient();
   const done = () => queryClient.invalidateQueries({ queryKey: [table] });
   const insert = useMutation({
-    mutationFn: async (row: Record<string, unknown>) => {
-      const { data, error } = await supabase.from(table).insert(row as never).select().single();
-      if (error) throw error;
-      return data as Record<string, unknown>;
+    mutationFn: async (row: Record<string, unknown> & { notice?: import("@/lib/offline-queue").OfflineNotice }) => {
+      const { notice, ...values } = row;
+      const id = typeof values["id"] === "string" ? values["id"] : crypto.randomUUID();
+      const result = await saveOrQueue({ table, action: "insert", row: { ...values, id }, ...(notice ? { notice } : {}) });
+      return { ...result, id };
     },
-    onSettled: done,
+    onMutate: async (row) => {
+      await queryClient.cancelQueries({ queryKey: [table] });
+      const previous = queryClient.getQueryData<Record<string, unknown>[]>([table]);
+      const { notice: _notice, ...values } = row;
+      const id = typeof values["id"] === "string" ? values["id"] : `temp-${crypto.randomUUID()}`;
+      queryClient.setQueryData<Record<string, unknown>[]>([table], (old = []) => [
+        offlineRow(table, values, id, new Date().toISOString()), ...old,
+      ]);
+      return { previous };
+    },
+    onSuccess: (result) => { if (!result.queued) done(); },
+    onError: (_error, _row, context) => queryClient.setQueryData([table], context?.previous),
   });
   const update = useMutation({
-    mutationFn: async ({ id, patch }: { id: string; patch: Record<string, unknown> }) => {
-      const { error } = await supabase.from(table).update(patch as never).eq("id" as never, id as never);
-      if (error) throw error;
+    mutationFn: async ({ id, patch, notice }: { id: string; patch: Record<string, unknown>; notice?: import("@/lib/offline-queue").OfflineNotice }) => {
+      return saveOrQueue({ table, action: "update", row: patch, match: { id }, ...(notice ? { notice } : {}) });
     },
-    onSettled: done,
+    onMutate: async ({ id, patch }) => {
+      await queryClient.cancelQueries({ queryKey: [table] });
+      const previous = queryClient.getQueryData<Record<string, unknown>[]>([table]);
+      queryClient.setQueryData<Record<string, unknown>[]>([table], (old = []) => old.map((row) => row["id"] === id ? { ...row, ...patch } : row));
+      return { previous };
+    },
+    onSuccess: (result) => { if (!result.queued) done(); },
+    onError: (_error, _row, context) => queryClient.setQueryData([table], context?.previous),
   });
   const remove = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from(table).delete().eq("id" as never, id as never);
-      if (error) throw error;
+    mutationFn: async (id: string) => saveOrQueue({ table, action: "delete", match: { id } }),
+    onMutate: async (id) => {
+      await queryClient.cancelQueries({ queryKey: [table] });
+      const previous = queryClient.getQueryData<Record<string, unknown>[]>([table]);
+      queryClient.setQueryData<Record<string, unknown>[]>([table], (old = []) => old.filter((row) => row["id"] !== id));
+      return { previous };
     },
-    onSettled: done,
+    onSuccess: (result) => { if (!result.queued) done(); },
+    onError: (_error, _id, context) => queryClient.setQueryData([table], context?.previous),
   });
   return { insert, update, remove };
 }
@@ -130,10 +154,11 @@ export function useSetNotificationPref() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (pref: NotificationPref) => {
-      const { error } = await supabase
-        .from("notification_prefs")
-        .upsert({ ...pref, updated_at: new Date().toISOString() }, { onConflict: "partner,category" });
-      if (error) throw error;
+      return saveOrQueue({
+        table: "notification_prefs",
+        action: "upsert",
+        row: { ...pref, updated_at: new Date().toISOString() },
+      });
     },
     onMutate: async (pref) => {
       await queryClient.cancelQueries({ queryKey: ["notification_prefs"] });

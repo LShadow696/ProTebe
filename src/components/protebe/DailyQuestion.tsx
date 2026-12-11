@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Loader2, Lock, Pencil } from "lucide-react";
 import type { PartnerId, PartnerInfo } from "@/lib/couple";
 import { questionFor, todayKey, useAnswerDaily, useDailyAnswers } from "@/lib/daily-question";
-import { pushToPartner } from "@/lib/push";
 import { audio } from "@/lib/sound";
 import { Button } from "@/components/ui/button";
 
@@ -27,11 +26,9 @@ export function DailyQuestion({ me, partners }: {
     if (!text || save.isPending) return;
     setError(null);
     try {
-      await save.mutateAsync({ day, partner: me, answer: text });
+      const result = await save.mutateAsync({ day, partner: me, answer: text });
       audio.haptic("success");
-      if (!mine) {
-        pushToPartner(me, `${partners[me].name} odpověděl/a na otázku dne 💭`, question, "daily-question");
-      }
+      if (result.queued) setError("Odpověď je uložená v telefonu a odešle se po připojení.");
       setEditing(false);
     } catch {
       audio.haptic("error");

@@ -13,7 +13,6 @@ import {
   type Presence,
 } from "@/lib/couple";
 import { audio } from "@/lib/sound";
-import { pushToPartner } from "@/lib/push";
 import { Avatar } from "./Avatar";
 
 const ACTIONS: { kind: string; label: string; icon: typeof Heart }[] = [
@@ -69,14 +68,7 @@ export function KissSync({
     setHearts((h) => [...h, Date.now()]);
     
     sendKiss.mutate({ me, kind }, {
-      onSuccess: () => {
-        pushToPartner(
-          me,
-          `Pusinka od ${partners[me].name} 💋`,
-          `${labelFor(kind)} — otevři aplikaci a pusinku opiš`,
-          "kiss",
-        );
-      }
+      onSuccess: () => undefined
     });
   };
 

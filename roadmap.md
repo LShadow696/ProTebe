@@ -10,6 +10,8 @@
 - [x] Uživatel potvrdil zachování pouze Přání; kalendář nevracet.
 - [ ] Doručení upozornění a odezva na dvou fyzických telefonech — vyžaduje uživatelovy telefony.
 
+- [x] Trvalá offline fronta pro vzkazy, fotky, reakce, přání, sliby, plány, náladu a otázku dne; ověřeno uložení, restart a automatické odeslání po reconnectu bez vytvoření skutečných testovacích dat.
+
 ## Hotovo (audit 19. 9. 2026)
 
 - [x] Zámek aplikace společným kódem, volba „kdo drží telefon".

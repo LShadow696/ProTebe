@@ -1,6 +1,5 @@
 import type { PartnerId, PartnerInfo } from "@/lib/couple";
 import { MOODS, isToday, useSetMood, type MoodId, type MoodRow } from "@/lib/mood";
-import { pushToPartner } from "@/lib/push";
 import { audio } from "@/lib/sound";
 import { Button } from "@/components/ui/button";
 import { Check, Loader2 } from "lucide-react";
@@ -26,14 +25,12 @@ export function MoodOfDay({ me, partners, moods }: {
     setError(null);
     audio.haptic("selection");
     setMood.mutate({ partner: me, mood }, {
-      onSuccess: () => {
+      onSuccess: (result) => {
         audio.haptic("success");
-        pushToPartner(
-      me,
-      `${partners[me].name} se dnes cítí ${MOODS[mood].label.toLowerCase()} ${MOODS[mood].emoji}`,
-      "Otevři aplikaci a dej vědět, jak se máš ty",
-      "mood",
-        );
+        if (result.queued) {
+          setError("Nálada je uložená v telefonu a odešle se po připojení.");
+          return;
+        }
       },
       onError: () => { audio.haptic("error"); setError("Náladu se nepodařilo uložit. Zkus to znovu."); },
     });

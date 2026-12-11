@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { PartnerId } from "@/lib/couple";
+import { saveOrQueue } from "@/lib/offline-queue";
 
 export type MoodId = "love" | "happy" | "calm" | "tired" | "sad" | "stressed";
 
@@ -42,10 +43,17 @@ export function useSetMood() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ partner, mood }: { partner: PartnerId; mood: MoodId }) => {
-      const { error } = await supabase
-        .from("moods")
-        .upsert({ partner, mood, updated_at: new Date().toISOString() });
-      if (error) throw error;
+      return saveOrQueue({
+        table: "moods",
+        action: "upsert",
+        row: { partner, mood, updated_at: new Date().toISOString() },
+        notice: {
+          me: partner,
+          title: `${partner === "frantisek" ? "František" : "Michaela"} se dnes cítí ${MOODS[mood].label.toLowerCase()} ${MOODS[mood].emoji}`,
+          body: "Otevři aplikaci a dej vědět, jak se máš ty",
+          tag: "mood",
+        },
+      });
     },
     onMutate: async ({ partner, mood }) => {
       await qc.cancelQueries({ queryKey: ["moods"] });
@@ -59,7 +67,7 @@ export function useSetMood() {
     onError: (_error, _variables, context) => {
       qc.setQueryData(["moods"], context?.previous ?? []);
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: ["moods"] }),
+    onSuccess: (result) => { if (!result.queued) qc.invalidateQueries({ queryKey: ["moods"] }); },
   });
 }
 

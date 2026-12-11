@@ -7,6 +7,7 @@ import { Avatar } from "@/components/protebe/Avatar";
 import { BottomNav, type TabId } from "@/components/protebe/BottomNav";
 
 const TAB_ORDER: TabId[] = ["home", "moments", "chat", "wishes", "us"];
+const TABLES_FOR_REFRESH = ["couple_settings", "moments", "messages", "moods", "kisses", "wishes", "daily_answers", "promises", "plans", "plan_items", "notification_prefs"];
 import { Chat } from "@/components/protebe/Chat";
 import { Counter } from "@/components/protebe/Counter";
 import { KissSync } from "@/components/protebe/KissSync";
@@ -39,6 +40,7 @@ import {
 } from "@/lib/couple";
 import { audio } from "@/lib/sound";
 import { Button } from "@/components/ui/button";
+import { useOfflineQueue } from "@/lib/offline-queue";
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
@@ -94,7 +96,16 @@ function App() {
   const [direction, setDirection] = useState(1);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
+  useEffect(() => {
+    const refreshed = () => {
+      void Promise.all(TABLES_FOR_REFRESH.map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
+    };
+    window.addEventListener("protebe-offline-flushed", refreshed);
+    return () => window.removeEventListener("protebe-offline-flushed", refreshed);
+  }, [queryClient]);
+
   const syncStatus = useRealtimeSync(true);
+  const offlineQueue = useOfflineQueue(true);
   const settingsQuery = useSettings(true);
   const partners = usePartners(settingsQuery.data);
   const momentsQuery = useMoments(true);
@@ -130,7 +141,16 @@ function App() {
       <div className="glow-top pointer-events-none fixed inset-0 -z-10" />
       <div className="glow-bottom pointer-events-none fixed inset-0 -z-10" />
 
-      <OfflineBanner />
+      <OfflineBanner
+        pending={offlineQueue.pending}
+        syncing={offlineQueue.syncing}
+        error={offlineQueue.lastError}
+        onRetry={() => {
+          void offlineQueue.flush().then(() => {
+            void Promise.all(TABLES_FOR_REFRESH.map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
+          });
+        }}
+      />
 
       <div className="mx-auto w-full max-w-md px-4 sm:px-5">
         <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 pb-6 pt-[max(1rem,env(safe-area-inset-top))]">
@@ -358,7 +378,12 @@ function IdentityPicker({
   );
 }
 
-function OfflineBanner() {
+function OfflineBanner({ pending, syncing, error, onRetry }: {
+  pending: number;
+  syncing: boolean;
+  error: string | null;
+  onRetry: () => void;
+}) {
   const [offline, setOffline] = useState(
     typeof navigator !== "undefined" ? !navigator.onLine : false,
   );
@@ -373,12 +398,25 @@ function OfflineBanner() {
       window.removeEventListener("online", on);
       window.removeEventListener("offline", off);
     };
-  });
+  }, []);
 
-  if (!offline) return null;
+  if (!offline && pending === 0) return null;
   return (
-    <div className="sticky top-0 z-40 flex items-center justify-center gap-2 bg-destructive/90 py-2 text-xs text-destructive-foreground">
-      <WifiOff className="h-3.5 w-3.5" /> Bez připojení — zobrazená data nemusí být aktuální
+    <div role="status" className={`sticky top-0 z-40 flex min-h-9 items-center justify-center gap-2 px-3 py-2 text-center text-xs ${offline ? "bg-destructive/90 text-destructive-foreground" : "bg-gold/20 text-foreground"}`}>
+      {offline ? <WifiOff className="h-3.5 w-3.5 shrink-0" /> : <RefreshCw className={`h-3.5 w-3.5 shrink-0 ${syncing ? "animate-spin" : ""}`} />}
+      <span>
+        {offline
+          ? `Bez připojení — ${pending > 0 ? `${pending} změn čeká v telefonu` : "zobrazená data nemusí být aktuální"}`
+          : syncing
+            ? `Odesílám ${pending} uložených změn…`
+            : `${pending} změn čeká na odeslání.`}
+        {error ? ` ${error}` : ""}
+      </span>
+      {!offline && !syncing && pending > 0 && (
+        <button type="button" onClick={onRetry} className="min-h-7 shrink-0 rounded-full border border-border px-2.5 font-medium">
+          Odeslat
+        </button>
+      )}
     </div>
   );
 }

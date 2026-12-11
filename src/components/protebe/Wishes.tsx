@@ -11,7 +11,6 @@ import {
   type PartnerInfo,
   type Wish,
 } from "@/lib/couple";
-import { pushToPartner } from "@/lib/push";
 import { audio } from "@/lib/sound";
 import { canEdit, isVisibleTo, type Visibility } from "@/lib/together-rules";
 import { VisibilityPicker, revealIso, visibilityBadge } from "./VisibilityPicker";
@@ -42,13 +41,20 @@ export function Wishes({ me, partners, wishes, loading }: {
     if (!text || addWish.isPending) return;
     setError(null);
     addWish.mutate(
-      { title: text, note: note.trim() || null, author: me, visibility, reveal_at: revealIso(visibility, revealAt) },
       {
-        onSuccess: () => {
+        title: text,
+        note: note.trim() || null,
+        author: me,
+        visibility,
+        reveal_at: revealIso(visibility, revealAt),
+        ...(visibility === "shared" ? { notice: { me, title: `Nové přání od ${partners[me].name} ✨`, body: text, tag: "wish" } } : {}),
+      },
+      {
+        onSuccess: (result) => {
           audio.haptic(25);
           setTitle("");
           setNote("");
-          if (visibility === "shared") pushToPartner(me, `Nové přání od ${partners[me].name} ✨`, text, "wish");
+          if (result.queued) setError("Přání je uložené v telefonu a odešle se po připojení.");
           setVisibility("shared");
           setRevealAt("");
         },

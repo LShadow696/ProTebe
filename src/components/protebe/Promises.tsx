@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import type { PartnerId, PartnerInfo } from "@/lib/couple";
 import { usePromises, useTableWrite, type Promise_ } from "@/lib/together";
 import { canEdit, isVisibleTo, type Visibility } from "@/lib/together-rules";
-import { pushToPartner } from "@/lib/push";
 import { audio } from "@/lib/sound";
 import { VisibilityPicker, revealIso, visibilityBadge } from "./VisibilityPicker";
 import { AddToPlan } from "./AddToPlan";
@@ -25,10 +24,16 @@ export function Promises({ me, partners }: { me: PartnerId; partners: Record<Par
     const text = title.trim();
     if (!text || insert.isPending) return;
     setError(null);
-    insert.mutate({ title: text, author: me, visibility, reveal_at: revealIso(visibility, revealAt) }, {
-      onSuccess: () => {
+    insert.mutate({
+      title: text,
+      author: me,
+      visibility,
+      reveal_at: revealIso(visibility, revealAt),
+      ...(visibility === "shared" ? { notice: { me, title: `🎁 ${partners[me].name} ti něco slíbil/a`, body: text, tag: "promise" } } : {}),
+    }, {
+      onSuccess: (result) => {
         audio.haptic("success");
-        if (visibility === "shared") pushToPartner(me, `🎁 ${partners[me].name} ti něco slíbil/a`, text, "promise");
+        if (result.queued) setError("Slib je uložený v telefonu a odešle se po připojení.");
         setTitle(""); setVisibility("shared"); setRevealAt("");
       },
       onError: () => setError("Slib se nepodařilo uložit."),
@@ -38,10 +43,14 @@ export function Promises({ me, partners }: { me: PartnerId; partners: Record<Par
   const setStatus = (p: Promise_, status: Promise_["status"]) => {
     audio.haptic("selection");
     const now = new Date().toISOString();
-    update.mutate({ id: p.id, patch: { status, claimed_at: status === "claimed" ? now : p.claimed_at, done_at: status === "done" ? now : null } }, {
+    update.mutate({
+      id: p.id,
+      patch: { status, claimed_at: status === "claimed" ? now : p.claimed_at, done_at: status === "done" ? now : null },
+      ...(status === "claimed" ? { notice: { me, title: `🎁 ${partners[me].name} uplatňuje slib`, body: p.title, tag: "promise" } } : {}),
+      ...(status === "done" ? { notice: { me, title: "✅ Slib splněn", body: p.title, tag: "promise" } } : {}),
+    }, {
       onSuccess: () => {
-        if (status === "claimed") pushToPartner(me, `🎁 ${partners[me].name} uplatňuje slib`, p.title, "promise");
-        if (status === "done") pushToPartner(me, `✅ Slib splněn`, p.title, "promise");
+        audio.haptic("success");
       },
       onError: () => setError("Změnu se nepodařilo uložit."),
     });

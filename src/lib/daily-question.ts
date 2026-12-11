@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { PartnerId } from "@/lib/couple";
+import { saveOrQueue } from "@/lib/offline-queue";
 
 export const QUESTIONS = [
   "Co tě dnes nejvíc potěšilo?",
@@ -63,11 +64,28 @@ export function useAnswerDaily() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (row: { day: string; partner: PartnerId; answer: string }) => {
-      const { error } = await supabase
-        .from("daily_answers")
-        .upsert({ ...row, updated_at: new Date().toISOString() });
-      if (error) throw error;
+      return saveOrQueue({
+        table: "daily_answers",
+        action: "upsert",
+        row: { ...row, updated_at: new Date().toISOString() },
+        notice: {
+          me: row.partner,
+          title: `${row.partner === "frantisek" ? "František" : "Michaela"} odpověděl/a na otázku dne 💭`,
+          body: questionFor(row.day),
+          tag: "daily-question",
+        },
+      });
     },
+    onMutate: async (row) => {
+      await qc.cancelQueries({ queryKey: ["daily_answers"] });
+      const previous = qc.getQueryData<DailyAnswer[]>(["daily_answers"]);
+      qc.setQueryData<DailyAnswer[]>(["daily_answers"], (old = []) => [
+        { ...row, updated_at: new Date().toISOString() },
+        ...old.filter((answer) => !(answer.day === row.day && answer.partner === row.partner)),
+      ]);
+      return { previous };
+    },
+    onError: (_error, _row, context) => qc.setQueryData(["daily_answers"], context?.previous),
     onSettled: () => qc.invalidateQueries({ queryKey: ["daily_answers"] }),
   });
 }

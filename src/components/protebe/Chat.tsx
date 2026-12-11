@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
 import {
   Check,
@@ -11,9 +12,8 @@ import {
 } from "lucide-react";
 import { audio } from "@/lib/sound";
 import { compressImage } from "@/lib/image";
-import { supabase } from "@/integrations/supabase/client";
+import { saveOrQueue } from "@/lib/offline-queue";
 import {
-  BUCKET,
   formatRelative,
   notify,
   useSendMessage,
@@ -24,7 +24,6 @@ import {
   type PartnerId,
   type PartnerInfo,
 } from "@/lib/couple";
-import { pushToPartner } from "@/lib/push";
 import { Avatar } from "./Avatar";
 import { Button } from "@/components/ui/button";
 
@@ -61,6 +60,7 @@ export function Chat({
     return () => document.removeEventListener("visibilitychange", update);
   }, []);
 
+  const queryClient = useQueryClient();
   const sendMessage = useSendMessage();
   const markRead = useMarkMessagesRead();
   const react = useReactToMessage();
@@ -122,15 +122,21 @@ export function Chat({
     audio.haptic("light");
 
     try {
-      await sendMessage.mutateAsync({ me, body: text, replyTo: reply, imagePath: imagePath ?? null });
+      const result = await sendMessage.mutateAsync({
+        me,
+        body: text,
+        replyTo: reply,
+        imagePath: imagePath ?? null,
+        notice: {
+          me,
+          title: `Vzkaz od ${partners[me].name} 💬`,
+          body: text || "📷 Poslal(a) ti fotku ve vzkazech",
+          tag: "chat",
+        },
+      });
       setFailedPhoto(null);
       audio.haptic("success");
-        pushToPartner(
-          me,
-          `Vzkaz od ${partners[me].name} 💬`,
-          text || "📷 Poslal(a) ti fotku ve vzkazech",
-          "chat",
-        );
+      if (result.queued) setError("Vzkaz je uložený v telefonu a odešle se po obnovení připojení.");
     } catch {
       setBody((current) => current || text);
       setReplyTo((current) => current ?? replyTo);
@@ -149,11 +155,32 @@ export function Chat({
     try {
       const { blob, ext } = await compressImage(file);
       const path = `chat/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-      const { error: upErr } = await supabase.storage
-        .from(BUCKET)
-        .upload(path, blob, { contentType: blob.type, cacheControl: "3600" });
-      if (upErr) throw upErr;
-      await send(path);
+      const id = crypto.randomUUID();
+      const result = await saveOrQueue({
+        table: "messages",
+        action: "insert",
+        row: { id, author: me, body: "", reply_to: null, image_path: path },
+        upload: { path, blob, contentType: blob.type },
+        notice: {
+          me,
+          title: `Vzkaz od ${partners[me].name} 💬`,
+          body: "📷 Poslal(a) ti fotku ve vzkazech",
+          tag: "chat",
+        },
+      });
+      queryClient.setQueryData<ChatMessage[]>(["messages"], (old = []) => [...old, {
+        id: result.queued ? `temp-${id}` : id,
+        author: me,
+        body: "",
+        read_at: null,
+        created_at: new Date().toISOString(),
+        reply_to: null,
+        reaction: null,
+        reaction_by: null,
+        image_path: path,
+      }]);
+      if (result.queued) setError("Fotka je uložená v telefonu a odešle se po obnovení připojení.");
+      audio.haptic("success");
     } catch (e) {
       setError("Fotku se nepodařilo nahrát. Zkus to znovu.");
       audio.haptic("error");

@@ -1,5 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
+import { OFFLINE_MUTATION_NETWORK_MODE } from "@/lib/offline-rules";
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -11,7 +12,8 @@ export const queryClient = new QueryClient({
       retry: 2,
     },
     mutations: {
-      // Queue writes made while offline and replay them once the phone reconnects.
+      // Let saveOrQueue persist writes while offline instead of pausing before mutationFn.
+      networkMode: OFFLINE_MUTATION_NETWORK_MODE,
       retry: 2,
     },
   },

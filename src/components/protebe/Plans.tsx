@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import type { PartnerId, PartnerInfo } from "@/lib/couple";
 import { formatWhen, toLocalInput, usePlanItems, usePlans, useTableWrite } from "@/lib/together";
 import { canEdit, isVisibleTo, type Visibility } from "@/lib/together-rules";
-import { pushToPartner } from "@/lib/push";
 import { audio } from "@/lib/sound";
 import { VisibilityPicker, revealIso, visibilityBadge } from "./VisibilityPicker";
 
@@ -36,10 +35,18 @@ export function Plans({ me, partners }: { me: PartnerId; partners: Record<Partne
     if (!text || !when || insert.isPending) return;
     setError(null);
     const startsAt = new Date(when).toISOString();
-    insert.mutate({ title: text, notes: notes.trim() || null, starts_at: startsAt, author: me, visibility, reveal_at: revealIso(visibility, revealAt) }, {
-      onSuccess: () => {
+    insert.mutate({
+      title: text,
+      notes: notes.trim() || null,
+      starts_at: startsAt,
+      author: me,
+      visibility,
+      reveal_at: revealIso(visibility, revealAt),
+      ...(visibility === "shared" ? { notice: { me, title: `📅 Nový plán: ${text}`, body: formatWhen(startsAt), tag: "plan" } } : {}),
+    }, {
+      onSuccess: (result) => {
         audio.haptic("success");
-        if (visibility === "shared") pushToPartner(me, `📅 Nový plán: ${text}`, formatWhen(startsAt), "plan");
+        if (result.queued) setError("Plán je uložený v telefonu a odešle se po připojení.");
         setTitle(""); setNotes(""); setVisibility("shared"); setRevealAt("");
       },
       onError: () => setError("Plán se nepodařilo uložit."),

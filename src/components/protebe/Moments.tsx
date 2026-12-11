@@ -2,14 +2,13 @@ import { useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Camera, Heart, ImagePlus, Loader2, MapPin, Trash2, Wand2, X } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
-import { supabase } from "@/integrations/supabase/client";
+import { useQueryClient } from "@tanstack/react-query";
+import { saveOrQueue } from "@/lib/offline-queue";
 import { compressImage, urlToSmallDataUrl } from "@/lib/image";
 import { photoDetails } from "@/lib/ai.functions";
 import { audio } from "@/lib/sound";
-import { pushToPartner } from "@/lib/push";
 
 import {
-  BUCKET,
   formatRelative,
   useSignedUrls,
   type Moment,
@@ -28,6 +27,7 @@ export function Moments({
   moments: Moment[];
   onChanged: () => void;
 }) {
+  const queryClient = useQueryClient();
   const galleryInput = useRef<HTMLInputElement>(null);
   const cameraInput = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(0);
@@ -51,14 +51,28 @@ export function Moments({
       try {
         const { blob, ext } = await compressImage(file);
         const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-        const { error: upErr } = await supabase.storage
-          .from(BUCKET)
-          .upload(path, blob, { contentType: blob.type, cacheControl: "3600" });
-        if (upErr) throw upErr;
-        const { error: rowErr } = await supabase
-          .from("moments")
-          .insert({ storage_path: path, author: me });
-        if (rowErr) throw rowErr;
+        const id = crypto.randomUUID();
+        const result = await saveOrQueue({
+          table: "moments",
+          action: "insert",
+          row: { id, storage_path: path, author: me },
+          upload: { path, blob, contentType: blob.type },
+          notice: {
+            me,
+            title: `Nová fotka od ${partners[me].name} 📸`,
+            body: "Přidal(a) nový moment do společných fotek",
+            tag: "moment",
+          },
+        });
+        queryClient.setQueryData<Moment[]>(["moments"], (old = []) => [{
+          id: result.queued ? `temp-${id}` : id,
+          storage_path: path,
+          caption: null,
+          location: null,
+          author: me,
+          favorite: false,
+          created_at: new Date().toISOString(),
+        }, ...old]);
         uploaded += 1;
       } catch (e) {
         setError(e instanceof Error ? e.message : "Fotku se nepodařilo nahrát.");
@@ -66,62 +80,63 @@ export function Moments({
         setUploading((n) => Math.max(0, n - 1));
       }
     }
-    if (uploaded > 0) {
-      pushToPartner(
-        me,
-        `Nová fotka od ${partners[me].name} 📸`,
-        uploaded === 1
-          ? "Přidal(a) 1 nový moment do společných fotek"
-          : `Přidal(a) ${uploaded} nové fotky do společných momentů`,
-        "moment",
-      );
+    if (uploaded > 0 && !navigator.onLine) {
+      setError("Fotky jsou uložené v telefonu a nahrají se po obnovení připojení.");
     }
     onChanged();
   };
 
 
+  const updateMoment = async (moment: Moment, patch: Partial<Moment>, failure: string) => {
+    if (moment.id.startsWith("temp-")) {
+      setError("Tato fotka ještě čeká na nahrání. Úpravu bude možné uložit po připojení.");
+      return;
+    }
+    const previous = queryClient.getQueryData<Moment[]>(["moments"]);
+    queryClient.setQueryData<Moment[]>(["moments"], (old = []) => old.map((item) => item.id === moment.id ? { ...item, ...patch } : item));
+    try {
+      const result = await saveOrQueue({ table: "moments", action: "update", row: patch, match: { id: moment.id } });
+      if (result.queued) setError("Změna je uložená v telefonu a odešle se po připojení.");
+      else onChanged();
+    } catch {
+      queryClient.setQueryData(["moments"], previous);
+      setError(failure);
+    }
+  };
+
   const toggleFavorite = async (moment: Moment) => {
     audio.haptic(25);
     setError(null);
-    const { error: err } = await supabase
-      .from("moments")
-      .update({ favorite: !moment.favorite })
-      .eq("id", moment.id);
-    if (err) setError("Oblíbenou fotku se nepodařilo uložit.");
-    onChanged();
+    await updateMoment(moment, { favorite: !moment.favorite }, "Oblíbenou fotku se nepodařilo uložit.");
   };
 
   const remove = async (moment: Moment) => {
     audio.haptic(60);
     setError(null);
-    await supabase.storage.from(BUCKET).remove([moment.storage_path]);
-    const { error: err } = await supabase.from("moments").delete().eq("id", moment.id);
-    if (err) {
-      setError("Fotku se nepodařilo smazat.");
+    if (moment.id.startsWith("temp-")) {
+      setError("Fotka čeká na nahrání. Smazat ji bude možné po připojení.");
       return;
     }
-    setOpen(null);
-    onChanged();
+    const previous = queryClient.getQueryData<Moment[]>(["moments"]);
+    queryClient.setQueryData<Moment[]>(["moments"], (old = []) => old.filter((item) => item.id !== moment.id));
+    try {
+      await saveOrQueue({ table: "moments", action: "delete", match: { id: moment.id }, removeStorage: moment.storage_path });
+      setOpen(null);
+      onChanged();
+    } catch {
+      queryClient.setQueryData(["moments"], previous);
+      setError("Fotku se nepodařilo smazat.");
+    }
   };
 
   const saveCaption = async (moment: Moment, caption: string) => {
     setError(null);
-    const { error: err } = await supabase
-      .from("moments")
-      .update({ caption })
-      .eq("id", moment.id);
-    if (err) setError("Popisek se nepodařilo uložit.");
-    onChanged();
+    await updateMoment(moment, { caption }, "Popisek se nepodařilo uložit.");
   };
 
   const saveDetails = async (moment: Moment, caption: string, location: string) => {
     setError(null);
-    const { error: err } = await supabase
-      .from("moments")
-      .update({ caption, location })
-      .eq("id", moment.id);
-    if (err) setError("Popisek a místo se nepodařilo uložit.");
-    onChanged();
+    await updateMoment(moment, { caption, location }, "Popisek a místo se nepodařilo uložit.");
   };
 
   return (
