@@ -167,6 +167,40 @@ export type Database = {
         }
         Relationships: []
       }
+      goals: {
+        Row: {
+          author: string
+          created_at: string
+          done_at: string | null
+          due_date: string | null
+          id: string
+          progress: number
+          target: number
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          author: string
+          created_at?: string
+          done_at?: string | null
+          due_date?: string | null
+          id?: string
+          progress?: number
+          target?: number
+          title: string
+        }
+        Update: {
+          author?: string
+          created_at?: string
+          done_at?: string | null
+          due_date?: string | null
+          id?: string
+          progress?: number
+          target?: number
+          title?: string
+        }
+        Relationships: []
+      }
       kisses: {
         Row: {
           author: string

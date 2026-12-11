@@ -97,7 +97,7 @@ export function useNotificationPrefs(enabled = true) {
   });
 }
 
-type Table = "promises" | "plans" | "plan_items" | "notification_prefs";
+type Table = "goals" | "promises" | "plans" | "plan_items" | "notification_prefs";
 
 /** Generic insert / update / delete with list invalidation. */
 export function useTableWrite(table: Table) {
@@ -188,4 +188,27 @@ export function toLocalInput(iso: string) {
 
 export function formatWhen(iso: string) {
   return new Date(iso).toLocaleString("cs-CZ", { weekday: "short", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
+export interface Goal {
+  id: string;
+  title: string;
+  author: PartnerId;
+  target: number;
+  progress: number;
+  due_date: string | null;
+  done_at: string | null;
+  created_at: string;
+}
+
+export function useGoals(enabled = true) {
+  return useQuery({
+    queryKey: ["goals"],
+    enabled,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("goals").select("*").order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as unknown as Goal[];
+    },
+  });
 }

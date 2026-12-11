@@ -8,7 +8,7 @@ import { Avatar } from "@/components/protebe/Avatar";
 import { BottomNav, type TabId } from "@/components/protebe/BottomNav";
 
 const TAB_ORDER: TabId[] = ["home", "moments", "chat", "wishes", "us"];
-const TABLES_FOR_REFRESH = ["couple_settings", "moments", "messages", "moods", "kisses", "wishes", "daily_answers", "promises", "plans", "plan_items", "notification_prefs"];
+const TABLES_FOR_REFRESH = ["couple_settings", "moments", "messages", "moods", "kisses", "wishes", "daily_answers", "promises", "plans", "plan_items", "notification_prefs", "goals"];
 import { Chat } from "@/components/protebe/Chat";
 import { Counter } from "@/components/protebe/Counter";
 import { KissSync } from "@/components/protebe/KissSync";

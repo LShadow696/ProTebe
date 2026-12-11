@@ -208,6 +208,7 @@ const TABLES = [
   "plans",
   "plan_items",
   "notification_prefs",
+  "goals",
 ] as const;
 
 export type SyncStatus = "connecting" | "synced" | "offline" | "error";

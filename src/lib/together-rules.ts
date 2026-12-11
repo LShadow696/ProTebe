@@ -39,7 +39,7 @@ export function categoryFromTag(tag: string | undefined | null): NotifyCategory 
   if (t.startsWith("message") || t.startsWith("chat")) return "messages";
   if (t.startsWith("moment") || t.startsWith("photo")) return "moments";
   if (t.startsWith("kiss") || t.startsWith("heart") || t.startsWith("thinking")) return "kisses";
-  if (t.startsWith("wish") || t.startsWith("promise")) return "wishes";
+  if (t.startsWith("wish") || t.startsWith("promise") || t.startsWith("goal")) return "wishes";
   if (t.startsWith("plan") || t.startsWith("event")) return "plans";
   if (t.startsWith("dice")) return "dice";
   if (t.startsWith("mood") || t.startsWith("daily") || t.startsWith("question")) return "daily";
@@ -97,4 +97,10 @@ export function dueReminder(
   if (s - now <= 3600_000) return plan.reminded_at ? null : "hour";
   if (s - now <= 24 * 3600_000) return plan.reminded_day_at ? null : "day";
   return null;
+}
+
+/** New progress for a shared goal: stays between 0 and target; done exactly when target is reached. */
+export function stepGoal(goal: { progress: number; target: number }, delta: number, now: string = new Date().toISOString()) {
+  const progress = Math.min(goal.target, Math.max(0, goal.progress + delta));
+  return { progress, done_at: progress >= goal.target ? now : null };
 }

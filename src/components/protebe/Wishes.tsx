@@ -16,6 +16,7 @@ import { canEdit, isVisibleTo, type Visibility } from "@/lib/together-rules";
 import { VisibilityPicker, revealIso, visibilityBadge } from "./VisibilityPicker";
 import { AddToPlan } from "./AddToPlan";
 import { Promises } from "./Promises";
+import { Goals } from "./Goals";
 import { Plans } from "./Plans";
 
 export function Wishes({ me, partners, wishes, loading }: {
@@ -140,6 +141,7 @@ export function Wishes({ me, partners, wishes, loading }: {
         </div>
       )}
 
+      <Goals me={me} partners={partners} />
       <Promises me={me} partners={partners} />
       <Plans me={me} partners={partners} />
     </section>
