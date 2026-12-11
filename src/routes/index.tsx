@@ -17,6 +17,7 @@ import { Moments } from "@/components/protebe/Moments";
 import { Profile } from "@/components/protebe/Profile";
 import { SettingsModal } from "@/components/protebe/SettingsModal";
 import { Wishes } from "@/components/protebe/Wishes";
+import { LivePlanCard } from "@/components/protebe/LivePlanCard";
 import { MoodOfDay } from "@/components/protebe/MoodOfDay";
 import { DailyQuestion } from "@/components/protebe/DailyQuestion";
 import { MOODS, isToday, useMoodTheme, useMoods } from "@/lib/mood";
@@ -193,6 +194,7 @@ function App() {
                 ) : (
                   <SkeletonCard />
                 )}
+                <LivePlanCard me={identity} partners={partners} presence={presenceQuery.data ?? []} />
                 <ThinkingOfYou me={identity} partners={partners} kisses={kissesQuery.data ?? []} />
                 <Memories moments={momentsQuery.data ?? []} />
                 <MoodOfDay me={identity} partners={partners} moods={moodsQuery.data ?? []} />

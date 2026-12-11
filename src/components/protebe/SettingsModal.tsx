@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { FeedbackSettings } from "./FeedbackSettings";
 import { audio } from "@/lib/sound";
 import { AppearanceSettings } from "./AppearanceSettings";
+import { HealthCheck, NotificationPrefs } from "./NotificationPrefs";
 
 export function SettingsModal({
   settings,
@@ -96,6 +97,8 @@ export function SettingsModal({
         <PartnerFields id="frantisek" value={a} onChange={setA} title="On" />
         <PartnerFields id="michaela" value={b} onChange={setB} title="Ona" />
         <FeedbackSettings />
+        <NotificationPrefs />
+        <HealthCheck />
 
         {error && <p className="mt-3 text-center text-xs text-destructive">{error}</p>}
 

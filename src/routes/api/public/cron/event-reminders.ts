@@ -43,7 +43,8 @@ export const Route = createFileRoute("/api/public/cron/event-reminders")({
           const start = new Date(e.starts_at).getTime();
           return start - e.remind_minutes * 60_000 <= now;
         });
-        if (due.length === 0) return Response.json({ sent: 0 });
+        const planSent = await sendPlanReminders(supabaseAdmin, now);
+        if (due.length === 0) return Response.json({ sent: 0, plans: planSent });
 
         const { getVapidCredentials } = await import("@/lib/vapid.server");
         const credentials = getVapidCredentials();
@@ -116,8 +117,62 @@ export const Route = createFileRoute("/api/public/cron/event-reminders")({
           await supabaseAdmin.from("push_subscriptions").delete().in("endpoint", stale);
         }
 
-        return Response.json({ sent, events: due.length });
+        return Response.json({ sent, events: due.length, plans: planSent });
       },
     },
   },
 });
+
+type Admin = (typeof import("@/integrations/supabase/client.server"))["supabaseAdmin"];
+
+/** Plan reminders: a day before, an hour before and at the start, respecting visibility and each partner's preferences. */
+async function sendPlanReminders(admin: Admin, now: number): Promise<number> {
+  const { dueReminder, isVisibleTo, shouldNotify } = await import("@/lib/together-rules");
+  const { data: plans } = await admin
+    .from("plans")
+    .select("*")
+    .eq("done", false)
+    .gte("starts_at", new Date(now - 3 * 3600_000).toISOString())
+    .lte("starts_at", new Date(now + 25 * 3600_000).toISOString());
+  const due = (plans ?? []).map((p) => ({ plan: p, kind: dueReminder(p, now) })).filter((d) => d.kind);
+  if (due.length === 0) return 0;
+
+  const { getVapidCredentials } = await import("@/lib/vapid.server");
+  const credentials = getVapidCredentials();
+  if (!credentials) return 0;
+  const { buildPushPayload } = await import("@block65/webcrypto-web-push");
+  const { data: subs } = await admin.from("push_subscriptions").select("endpoint, p256dh, auth, partner");
+  const { data: prefs } = await admin.from("notification_prefs").select("partner, category, enabled");
+  let sent = 0;
+
+  for (const { plan, kind } of due) {
+    const when = new Date(plan.starts_at).toLocaleString("cs-CZ", {
+      weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Prague",
+    });
+    const title = kind === "start" ? `💞 Začíná: ${plan.title}` : kind === "hour" ? `⏳ Za hodinu: ${plan.title}` : `📅 Zítra: ${plan.title}`;
+    const body = `${when}${plan.notes ? ` · ${plan.notes.slice(0, 120)}` : ""}`;
+    for (const sub of subs ?? []) {
+      const partner = sub.partner === "michaela" ? "michaela" : "frantisek";
+      if (!isVisibleTo(plan, partner, now)) continue;
+      if (!shouldNotify((prefs ?? []).filter((p) => p.partner === partner), "plans")) continue;
+      try {
+        const payload = await buildPushPayload(
+          { data: { title, body, tag: `plan-${plan.id}-${kind}`, url: "/" }, options: { ttl: 3 * 3600, urgency: "high" } },
+          { endpoint: sub.endpoint, expirationTime: null, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+          credentials,
+        );
+        const res = await fetch(sub.endpoint, { method: payload.method, headers: payload.headers, body: payload.body as unknown as BodyInit });
+        if (res.status === 404 || res.status === 410) await admin.from("push_subscriptions").delete().eq("endpoint", sub.endpoint);
+        else if (res.ok) sent += 1;
+      } catch (e) {
+        console.error("Plan reminder failed", e);
+      }
+    }
+    const stamp = new Date(now).toISOString();
+    const patch = kind === "start" ? { started_notified_at: stamp, reminded_at: plan.reminded_at ?? stamp, reminded_day_at: plan.reminded_day_at ?? stamp }
+      : kind === "hour" ? { reminded_at: stamp, reminded_day_at: plan.reminded_day_at ?? stamp }
+      : { reminded_day_at: stamp };
+    await admin.from("plans").update(patch).eq("id", plan.id);
+  }
+  return sent;
+}

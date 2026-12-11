@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { EyeOff, Hand, Sparkles, RotateCcw, Pencil, Check, Loader2 } from "lucide-react";
+import { EyeOff, Eye, Hand, Sparkles, RotateCcw, Pencil, Check, Loader2, Plus, ArrowUp, ArrowDown, ListPlus } from "lucide-react";
+import { AddToPlan } from "./AddToPlan";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { audio } from "@/lib/sound";
@@ -27,7 +28,23 @@ const LIST_LABELS: Record<ListKey, string> = {
 
 const pick = (a: string[]) => a[Math.floor(Math.random() * a.length)] ?? "";
 
-type Mode = "touch" | "position";
+type Mode = "touch" | "position" | "custom";
+
+interface CustomList { key: string; label: string; items: string[]; position: number; hidden: boolean }
+interface CustomDraft { key: string; label: string; text: string; hidden: boolean }
+
+function useCustomLists() {
+  return useQuery({
+    queryKey: ["dice-lists", "custom"],
+    queryFn: async (): Promise<CustomList[]> => {
+      const { data, error } = await supabase.from("dice_lists").select("key, items, label, position, hidden").like("key", "custom_%");
+      if (error) throw error;
+      return (data ?? [])
+        .map((row) => ({ key: row.key, label: row.label ?? "Vlastní", items: (row.items ?? []).filter((i) => i.trim().length > 0), position: row.position, hidden: row.hidden }))
+        .sort((a, b) => a.position - b.position);
+    },
+  });
+}
 
 // Pip positions on a 3×3 grid (1-9, row-major)
 const PIPS: Record<number, number[]> = {
@@ -80,6 +97,10 @@ export function LoveDice({ me, partners }: { me: PartnerId; partners: Record<Par
 
   const { data: lists, isPending: listsPending, isError: listsError, refetch: reloadLists } = useDiceLists();
   const L: Lists = lists ?? ({ ...DEFAULTS } as Lists);
+  const customQuery = useCustomLists();
+  const custom = customQuery.data ?? [];
+  const activeCustom = custom.filter((c) => !c.hidden && c.items.length > 0);
+  const [customDrafts, setCustomDrafts] = useState<CustomDraft[]>([]);
 
   // Realtime: partner's edits appear immediately
   useEffect(() => {
@@ -95,10 +116,23 @@ export function LoveDice({ me, partners }: { me: PartnerId; partners: Record<Par
   }, [queryClient]);
 
   const saveLists = useMutation({
-    mutationFn: async (next: Lists) => {
-      const rows = (Object.keys(next) as ListKey[]).map((key) => ({ key, items: next[key], updated_at: new Date().toISOString() }));
+    mutationFn: async ({ next, customRows }: { next: Lists; customRows: CustomDraft[] }) => {
+      const stamp = new Date().toISOString();
+      const rows = (Object.keys(next) as ListKey[]).map((key) => ({ key, items: next[key], updated_at: stamp }));
       const { error } = await supabase.from("dice_lists").upsert(rows);
       if (error) throw error;
+      if (customRows.length > 0) {
+        const extra = customRows.map((c, i) => ({
+          key: c.key,
+          label: c.label.trim() || `Seznam ${i + 1}`,
+          items: c.text.split("\n").map((t) => t.trim()).filter(Boolean),
+          position: i,
+          hidden: c.hidden,
+          updated_at: stamp,
+        }));
+        const { error: customError } = await supabase.from("dice_lists").upsert(extra);
+        if (customError) throw customError;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["dice-lists"] });
@@ -116,6 +150,7 @@ export function LoveDice({ me, partners }: { me: PartnerId; partners: Record<Par
       positions: L.positions.join("\n"),
       moods: L.moods.join("\n"),
     });
+    setCustomDrafts(custom.map((c) => ({ key: c.key, label: c.label, text: c.items.join("\n"), hidden: c.hidden })));
     setEditing(true);
   };
 
@@ -125,7 +160,7 @@ export function LoveDice({ me, partners }: { me: PartnerId; partners: Record<Par
       const items = drafts[k].split("\n").map((s) => s.trim()).filter(Boolean);
       if (items.length > 0) next[k] = items;
     }
-    saveLists.mutate(next);
+    saveLists.mutate({ next, customRows: customDrafts });
   };
 
   const throwDice = () => {
@@ -146,7 +181,9 @@ export function LoveDice({ me, partners }: { me: PartnerId; partners: Record<Par
       const rolled =
         mode === "touch"
           ? [partners[who].name, pick(L.actions), pick(L.places), pick(L.moods)]
-          : [pick(L.positions), pick(L.moods)];
+          : mode === "custom"
+            ? activeCustom.map((c) => pick(c.items))
+            : [pick(L.positions), pick(L.moods)];
       setResult(rolled);
       setRolling(false);
       audio.haptic("success");
@@ -154,7 +191,7 @@ export function LoveDice({ me, partners }: { me: PartnerId; partners: Record<Par
       const text =
         mode === "touch"
           ? `${rolled[0]}: ${rolled[1]} · ${rolled[2]} · ${rolled[3]}`
-          : `${rolled[0]} · ${rolled[1]}`;
+          : rolled.join(" · ");
       pushToPartner(me, `🎲 Kostky lásky — hodil/a ${partners[me].name}`, text, "dice");
     }, reduce ? 150 : 1100);
   };
@@ -227,6 +264,25 @@ export function LoveDice({ me, partners }: { me: PartnerId; partners: Record<Par
               />
             </label>
           ))}
+          <div className="space-y-3 border-t border-border/60 pt-4">
+            <p className="text-xs font-medium text-muted-foreground">Vlastní seznamy (hodí se jedna možnost z každého)</p>
+            {customDrafts.map((c, i) => (
+              <div key={c.key} className={`space-y-2 rounded-xl border border-border/60 p-3 ${c.hidden ? "opacity-60" : ""}`}>
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1">
+                  <input aria-label="Název seznamu" value={c.label} onChange={(e) => setCustomDrafts((d) => d.map((x, j) => j === i ? { ...x, label: e.target.value } : x))} placeholder="Název seznamu" className="h-11 min-w-0 rounded-lg border border-border/60 bg-card/70 px-3 text-base" />
+                  <div className="flex shrink-0">
+                    <Button type="button" variant="ghost" size="icon" aria-label="Posunout nahoru" disabled={i === 0} onClick={() => setCustomDrafts((d) => { const n = [...d]; [n[i - 1], n[i]] = [n[i]!, n[i - 1]!]; return n; })}><ArrowUp className="h-4 w-4" /></Button>
+                    <Button type="button" variant="ghost" size="icon" aria-label="Posunout dolů" disabled={i === customDrafts.length - 1} onClick={() => setCustomDrafts((d) => { const n = [...d]; [n[i + 1], n[i]] = [n[i]!, n[i + 1]!]; return n; })}><ArrowDown className="h-4 w-4" /></Button>
+                    <Button type="button" variant="ghost" size="icon" aria-label={c.hidden ? "Zobrazit seznam" : "Skrýt seznam"} onClick={() => setCustomDrafts((d) => d.map((x, j) => j === i ? { ...x, hidden: !x.hidden } : x))}>{c.hidden ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
+                  </div>
+                </div>
+                <textarea aria-label={`Možnosti seznamu ${c.label || i + 1}`} value={c.text} onChange={(e) => setCustomDrafts((d) => d.map((x, j) => j === i ? { ...x, text: e.target.value } : x))} rows={4} placeholder="Jedna možnost na řádek" className="w-full rounded-xl border border-border/60 bg-card/70 p-3 text-sm leading-relaxed outline-none focus:border-primary/50" />
+              </div>
+            ))}
+            <Button type="button" variant="outline" className="w-full gap-2" onClick={() => setCustomDrafts((d) => [...d, { key: `custom_${crypto.randomUUID()}`, label: "", text: "", hidden: false }])}>
+              <Plus className="h-4 w-4" /> Přidat vlastní seznam
+            </Button>
+          </div>
           {saveLists.isError && (
             <p role="alert" className="text-sm text-destructive">Nepodařilo se uložit. Zkuste to znovu.</p>
           )}
@@ -237,8 +293,8 @@ export function LoveDice({ me, partners }: { me: PartnerId; partners: Record<Par
         </div>
       ) : (
         <>
-          <div role="tablist" className="relative mt-2 grid grid-cols-2 gap-1 rounded-full bg-secondary p-1">
-            {(["touch", "position"] as Mode[]).map((m) => {
+          <div role="tablist" className={`relative mt-2 grid ${activeCustom.length > 0 ? "grid-cols-3" : "grid-cols-2"} gap-1 rounded-full bg-secondary p-1`}>
+            {((activeCustom.length > 0 ? ["touch", "position", "custom"] : ["touch", "position"]) as Mode[]).map((m) => {
               const active = mode === m;
               return (
                 <button
@@ -254,8 +310,8 @@ export function LoveDice({ me, partners }: { me: PartnerId; partners: Record<Par
                     <motion.span layoutId="dice-mode" className="absolute inset-0 rounded-full bg-card shadow-sm" transition={{ type: "spring", stiffness: 400, damping: 34 }} />
                   )}
                   <span className={`relative flex items-center gap-1.5 ${active ? "text-foreground" : "text-muted-foreground"}`}>
-                    {m === "touch" ? <Hand className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
-                    {m === "touch" ? "Doteky" : "Polohy"}
+                    {m === "touch" ? <Hand className="h-4 w-4" /> : m === "custom" ? <ListPlus className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
+                    {m === "touch" ? "Doteky" : m === "custom" ? "Vlastní" : "Polohy"}
                   </span>
                 </button>
               );
@@ -308,6 +364,12 @@ export function LoveDice({ me, partners }: { me: PartnerId; partners: Record<Par
                       </div>
                       <p className="mt-2 text-sm text-muted-foreground">{result[3]}</p>
                     </>
+                  ) : mode === "custom" ? (
+                    <div className="flex flex-wrap items-center justify-center gap-2">
+                      {result.map((v, i) => (
+                        <span key={i} className="rounded-full bg-secondary px-3 py-1.5 text-sm"><span className="text-muted-foreground">{activeCustom[i]?.label}: </span><span className="font-semibold">{v}</span></span>
+                      ))}
+                    </div>
                   ) : (
                     <>
                       <p className="text-xl font-semibold">{result[0]}</p>
@@ -323,6 +385,11 @@ export function LoveDice({ me, partners }: { me: PartnerId; partners: Record<Par
             </AnimatePresence>
           </div>
 
+          {result && !rolling && (
+            <div className="relative mt-1 flex justify-center">
+              <AddToPlan inline me={me} kind="dice" text={mode === "touch" ? `${result[0]}: ${result[1]} · ${result[2]} · ${result[3]}` : result.join(" · ")} />
+            </div>
+          )}
           <Button className="relative mt-2 w-full gap-2" size="lg" onClick={throwDice} disabled={rolling || listsPending || listsError}>
             <RotateCcw className={`h-4 w-4 ${rolling && !reduce ? "animate-spin" : ""}`} />
             {result ? "Hodit znovu" : "Hodit kostkou"}

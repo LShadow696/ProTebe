@@ -74,6 +74,8 @@ export interface Wish {
   done: boolean;
   done_at: string | null;
   created_at: string;
+  visibility?: string;
+  reveal_at?: string | null;
 }
 
 export interface Presence {
@@ -163,6 +165,10 @@ const TABLES = [
   "events",
   "wishes",
   "daily_answers",
+  "promises",
+  "plans",
+  "plan_items",
+  "notification_prefs",
 ] as const;
 
 export type SyncStatus = "connecting" | "synced" | "offline" | "error";
@@ -714,7 +720,7 @@ export function useAddEvent() {
 export function useAddWish() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (wish: Pick<Wish, "title" | "author"> & { note?: string | null }) => {
+    mutationFn: async (wish: Pick<Wish, "title" | "author"> & { note?: string | null; visibility?: string; reveal_at?: string | null }) => {
       const { data, error } = await supabase.from("wishes").insert(wish).select().single();
       if (error) throw error;
       return data;

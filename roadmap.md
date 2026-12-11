@@ -54,3 +54,11 @@
 - [x] Bezpečné okraje pro iPhone, stabilní výška obrazovky a formuláře bez automatického přiblížení.
 - [x] Ověřeny všechny hlavní obrazovky na mobilní šířce a formulář Přání při psaní.
 - [x] Vzkazy se posouvají uvnitř konverzace a při otevření neposunou celou stránku.
+
+## Prosinec 2026 – oprávnění, sliby, plány
+- [x] Viditelnost (sdílené / odhalit později / jen pro mě) u přání, slibů a plánů
+- [x] Mazat smí jen autor
+- [x] Upozornění podle typu pro každého partnera
+- [x] Sliby a kupóny, plány s připomínkami, živá karta na Domů
+- [x] Kostky: vlastní seznamy a ukládání výsledku do plánu
+- [ ] Ověřit doručení připomínek plánů na skutečných telefonech

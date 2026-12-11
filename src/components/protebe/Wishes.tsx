@@ -13,6 +13,11 @@ import {
 } from "@/lib/couple";
 import { pushToPartner } from "@/lib/push";
 import { audio } from "@/lib/sound";
+import { canEdit, isVisibleTo, type Visibility } from "@/lib/together-rules";
+import { VisibilityPicker, revealIso, visibilityBadge } from "./VisibilityPicker";
+import { AddToPlan } from "./AddToPlan";
+import { Promises } from "./Promises";
+import { Plans } from "./Plans";
 
 export function Wishes({ me, partners, wishes, loading }: {
   me: PartnerId;
@@ -23,24 +28,29 @@ export function Wishes({ me, partners, wishes, loading }: {
   const [title, setTitle] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [visibility, setVisibility] = useState<Visibility>("shared");
+  const [revealAt, setRevealAt] = useState("");
   const addWish = useAddWish();
   const toggleWish = useToggleWish();
   const deleteWish = useDeleteWish();
-  const open = wishes.filter((wish) => !wish.done);
-  const done = wishes.filter((wish) => wish.done);
+  const visible = wishes.filter((wish) => isVisibleTo(wish, me));
+  const open = visible.filter((wish) => !wish.done);
+  const done = visible.filter((wish) => wish.done);
 
   const add = () => {
     const text = title.trim();
     if (!text || addWish.isPending) return;
     setError(null);
     addWish.mutate(
-      { title: text, note: note.trim() || null, author: me },
+      { title: text, note: note.trim() || null, author: me, visibility, reveal_at: revealIso(visibility, revealAt) },
       {
         onSuccess: () => {
           audio.haptic(25);
           setTitle("");
           setNote("");
-          pushToPartner(me, `Nové přání od ${partners[me].name} ✨`, text, "wish");
+          if (visibility === "shared") pushToPartner(me, `Nové přání od ${partners[me].name} ✨`, text, "wish");
+          setVisibility("shared");
+          setRevealAt("");
         },
         onError: () => setError("Přání se nepodařilo uložit. Zkus to prosím znovu."),
       },
@@ -72,6 +82,7 @@ export function Wishes({ me, partners, wishes, loading }: {
           placeholder="Detail (nepovinné)"
           className="h-12 w-full rounded-xl border border-input bg-background/35 px-4 text-base outline-none focus:ring-2 focus:ring-ring"
         />
+        <VisibilityPicker idPrefix="wish" value={visibility} revealAt={revealAt} onChange={(v, r) => { setVisibility(v); setRevealAt(r); }} />
         {error && <p className="text-xs text-destructive">{error}</p>}
         <Button type="button" onClick={add} disabled={addWish.isPending || title.trim().length === 0} className="h-12 w-full rounded-xl">
           {addWish.isPending ? <Loader2 className="animate-spin" /> : <Plus />} Přidat přání
@@ -80,7 +91,7 @@ export function Wishes({ me, partners, wishes, loading }: {
 
       {loading && wishes.length === 0 ? (
         <div className="card-soft flex h-40 items-center justify-center rounded-2xl"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
-      ) : wishes.length === 0 ? (
+      ) : visible.length === 0 ? (
         <div className="card-soft rounded-2xl p-8 text-center">
           <Sparkle className="mx-auto h-8 w-8 text-gold" />
           <p className="mt-3 font-serif text-lg">Seznam přání je prázdný</p>
@@ -89,7 +100,7 @@ export function Wishes({ me, partners, wishes, loading }: {
       ) : (
         <div className="space-y-2">
           {[...open, ...done].map((wish) => (
-            <motion.article key={wish.id} layout className={`glass grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl p-3 ${wish.done ? "opacity-60" : ""}`}>
+            <motion.article key={wish.id} layout className={`glass grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-3 rounded-2xl p-3 ${wish.done ? "opacity-60" : ""}`}>
               <Button
                 type="button"
                 variant="ghost"
@@ -104,9 +115,10 @@ export function Wishes({ me, partners, wishes, loading }: {
               <div className="min-w-0">
                 <p className={`break-words text-sm ${wish.done ? "line-through opacity-70" : ""}`}>{wish.title}</p>
                 {wish.note && <p className="mt-1 break-words text-xs text-muted-foreground">{wish.note}</p>}
-                <p className="mt-1 truncate text-[11px] text-muted-foreground">{partners[wish.author].name}{wish.done_at ? ` · Splněno ${formatRelative(wish.done_at)}` : ""}</p>
+                <p className="mt-1 truncate text-[11px] text-muted-foreground">{partners[wish.author].name}{visibilityBadge(wish) ? ` · ${visibilityBadge(wish)}` : ""}{wish.done_at ? ` · Splněno ${formatRelative(wish.done_at)}` : ""}</p>
               </div>
-              <Button
+              {!wish.done ? <AddToPlan me={me} kind="wish" refId={wish.id} text={wish.title} compact /> : <span />}
+              {canEdit(wish, me) ? <Button
                 type="button"
                 variant="ghost"
                 size="icon"
@@ -116,11 +128,14 @@ export function Wishes({ me, partners, wishes, loading }: {
                 className="h-11 w-11 text-muted-foreground"
               >
                 <Trash2 />
-              </Button>
+              </Button> : <span className="w-11" aria-hidden />}
             </motion.article>
           ))}
         </div>
       )}
+
+      <Promises me={me} partners={partners} />
+      <Plans me={me} partners={partners} />
     </section>
   );
 }

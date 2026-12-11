@@ -1,0 +1,80 @@
+export type Partner = "frantisek" | "michaela";
+export type Visibility = "shared" | "later" | "private";
+
+export interface VisibleItem {
+  author: string;
+  visibility?: string | null;
+  reveal_at?: string | null;
+}
+
+/** Whether `me` may see an item: authors always see their own; partners see shared items and revealed "later" items. */
+export function isVisibleTo(item: VisibleItem, me: Partner, now: number = Date.now()): boolean {
+  if (item.author === me) return true;
+  const v = item.visibility ?? "shared";
+  if (v === "private") return false;
+  if (v === "later") return !!item.reveal_at && new Date(item.reveal_at).getTime() <= now;
+  return true;
+}
+
+/** Only the author may edit or delete an item. */
+export function canEdit(item: { author: string }, me: Partner): boolean {
+  return item.author === me;
+}
+
+export const NOTIFY_CATEGORIES = [
+  { id: "messages", label: "Vzkazy" },
+  { id: "moments", label: "Fotky" },
+  { id: "kisses", label: "Pusinky a srdíčko" },
+  { id: "wishes", label: "Přání a sliby" },
+  { id: "plans", label: "Plány" },
+  { id: "dice", label: "Kostky" },
+  { id: "daily", label: "Nálada a otázka dne" },
+] as const;
+export type NotifyCategory = (typeof NOTIFY_CATEGORIES)[number]["id"];
+
+/** Maps a push tag to the category the recipient can switch off. */
+export function categoryFromTag(tag: string | undefined | null): NotifyCategory | null {
+  const t = (tag ?? "").toLowerCase();
+  if (!t) return null;
+  if (t.startsWith("message") || t.startsWith("chat")) return "messages";
+  if (t.startsWith("moment") || t.startsWith("photo")) return "moments";
+  if (t.startsWith("kiss") || t.startsWith("heart") || t.startsWith("thinking")) return "kisses";
+  if (t.startsWith("wish") || t.startsWith("promise")) return "wishes";
+  if (t.startsWith("plan") || t.startsWith("event")) return "plans";
+  if (t.startsWith("dice")) return "dice";
+  if (t.startsWith("mood") || t.startsWith("daily") || t.startsWith("question")) return "daily";
+  return null;
+}
+
+/** Notifications are on unless the recipient explicitly switched the category off. */
+export function shouldNotify(prefs: Array<{ category: string; enabled: boolean }>, category: NotifyCategory | null): boolean {
+  if (!category) return true;
+  const row = prefs.find((p) => p.category === category);
+  return row ? row.enabled : true;
+}
+
+/** The plan the live card shows: running (started < 6h ago, not done) or starting today. */
+export function livePlan<T extends { starts_at: string; done: boolean }>(plans: T[], now: number = Date.now()): T | null {
+  const today = new Date(now).toDateString();
+  const candidates = plans
+    .filter((p) => !p.done)
+    .filter((p) => {
+      const s = new Date(p.starts_at).getTime();
+      return (s <= now && now - s < 6 * 3600_000) || (s > now && new Date(s).toDateString() === today);
+    })
+    .sort((a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime());
+  return candidates[0] ?? null;
+}
+
+/** Which reminder a plan is due for right now, if any. */
+export function dueReminder(
+  plan: { starts_at: string; done: boolean; reminded_day_at: string | null; reminded_at: string | null; started_notified_at: string | null },
+  now: number = Date.now(),
+): "day" | "hour" | "start" | null {
+  if (plan.done) return null;
+  const s = new Date(plan.starts_at).getTime();
+  if (now >= s) return !plan.started_notified_at && now - s < 3 * 3600_000 ? "start" : null;
+  if (s - now <= 3600_000) return plan.reminded_at ? null : "hour";
+  if (s - now <= 24 * 3600_000) return plan.reminded_day_at ? null : "day";
+  return null;
+}

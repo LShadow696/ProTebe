@@ -38,6 +38,15 @@ export const sendPush = createServerFn({ method: "POST" })
     const { subject, publicKey, privateKey } = credentials;
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { categoryFromTag, shouldNotify } = await import("@/lib/together-rules");
+    const { data: prefs } = await supabaseAdmin
+      .from("notification_prefs")
+      .select("category, enabled")
+      .eq("partner", data.to);
+    if (!shouldNotify(prefs ?? [], categoryFromTag(data.tag))) {
+      return { sent: 0, skipped: "muted" as const };
+    }
+
     const { data: rows, error } = await supabaseAdmin
       .from("push_subscriptions")
       .select("endpoint, p256dh, auth")
@@ -71,11 +80,17 @@ export const sendPush = createServerFn({ method: "POST" })
           { subject, publicKey, privateKey },
         );
 
-        const res = await fetch(row.endpoint, {
+        const send = () => fetch(row.endpoint, {
           method: payload.method,
           headers: payload.headers,
           body: payload.body as unknown as BodyInit,
         });
+        let res = await send().catch(() => null);
+        // One retry for temporary push-service failures.
+        if (!res || res.status === 429 || res.status >= 500) {
+          await new Promise((r) => setTimeout(r, 800));
+          res = await send();
+        }
 
         if (res.status === 404 || res.status === 410) {
           stale.push(row.endpoint);

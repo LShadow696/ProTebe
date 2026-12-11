@@ -95,19 +95,28 @@ export type Database = {
       }
       dice_lists: {
         Row: {
+          hidden: boolean
           items: string[]
           key: string
+          label: string | null
+          position: number
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          hidden?: boolean
           items?: string[]
           key: string
+          label?: string | null
+          position?: number
           updated_at?: string
         }
         Update: {
+          hidden?: boolean
           items?: string[]
           key?: string
+          label?: string | null
+          position?: number
           updated_at?: string
         }
         Relationships: []
@@ -272,6 +281,116 @@ export type Database = {
         }
         Relationships: []
       }
+      notification_prefs: {
+        Row: {
+          category: string
+          enabled: boolean
+          partner: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          enabled?: boolean
+          partner: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          enabled?: boolean
+          partner?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      plan_items: {
+        Row: {
+          author: string
+          created_at: string
+          id: string
+          kind: string
+          plan_id: string
+          ref_id: string | null
+          text: string
+        }
+        ComputedFields: never
+        Insert: {
+          author: string
+          created_at?: string
+          id?: string
+          kind?: string
+          plan_id: string
+          ref_id?: string | null
+          text: string
+        }
+        Update: {
+          author?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          plan_id?: string
+          ref_id?: string | null
+          text?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plan_items_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      plans: {
+        Row: {
+          author: string
+          created_at: string
+          done: boolean
+          id: string
+          notes: string | null
+          remind_minutes: number
+          reminded_at: string | null
+          reminded_day_at: string | null
+          reveal_at: string | null
+          started_notified_at: string | null
+          starts_at: string
+          title: string
+          visibility: string
+        }
+        ComputedFields: never
+        Insert: {
+          author: string
+          created_at?: string
+          done?: boolean
+          id?: string
+          notes?: string | null
+          remind_minutes?: number
+          reminded_at?: string | null
+          reminded_day_at?: string | null
+          reveal_at?: string | null
+          started_notified_at?: string | null
+          starts_at: string
+          title: string
+          visibility?: string
+        }
+        Update: {
+          author?: string
+          created_at?: string
+          done?: boolean
+          id?: string
+          notes?: string | null
+          remind_minutes?: number
+          reminded_at?: string | null
+          reminded_day_at?: string | null
+          reveal_at?: string | null
+          started_notified_at?: string | null
+          starts_at?: string
+          title?: string
+          visibility?: string
+        }
+        Relationships: []
+      }
       presence: {
         Row: {
           last_seen: string
@@ -285,6 +404,46 @@ export type Database = {
         Update: {
           last_seen?: string
           partner?: string
+        }
+        Relationships: []
+      }
+      promises: {
+        Row: {
+          author: string
+          claimed_at: string | null
+          created_at: string
+          done_at: string | null
+          id: string
+          note: string | null
+          reveal_at: string | null
+          status: string
+          title: string
+          visibility: string
+        }
+        ComputedFields: never
+        Insert: {
+          author: string
+          claimed_at?: string | null
+          created_at?: string
+          done_at?: string | null
+          id?: string
+          note?: string | null
+          reveal_at?: string | null
+          status?: string
+          title: string
+          visibility?: string
+        }
+        Update: {
+          author?: string
+          claimed_at?: string | null
+          created_at?: string
+          done_at?: string | null
+          id?: string
+          note?: string | null
+          reveal_at?: string | null
+          status?: string
+          title?: string
+          visibility?: string
         }
         Relationships: []
       }
@@ -324,7 +483,9 @@ export type Database = {
           done_at: string | null
           id: string
           note: string | null
+          reveal_at: string | null
           title: string
+          visibility: string
         }
         ComputedFields: never
         Insert: {
@@ -334,7 +495,9 @@ export type Database = {
           done_at?: string | null
           id?: string
           note?: string | null
+          reveal_at?: string | null
           title: string
+          visibility?: string
         }
         Update: {
           author?: string
@@ -343,7 +506,9 @@ export type Database = {
           done_at?: string | null
           id?: string
           note?: string | null
+          reveal_at?: string | null
           title?: string
+          visibility?: string
         }
         Relationships: []
       }

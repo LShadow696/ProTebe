@@ -239,5 +239,14 @@ export function pushToPartner(
 ) {
   void sendPush({
     data: { to: OTHER[me], title, body, tag, url: "/" },
-  }).catch((e) => console.error("sendPush failed", e));
+  })
+    .then((result) => {
+      try {
+        window.localStorage.setItem(
+          "protebe-last-push",
+          JSON.stringify({ at: new Date().toISOString(), sent: result.sent, title }),
+        );
+      } catch { /* ignore */ }
+    })
+    .catch((e) => console.error("sendPush failed", e));
 }
