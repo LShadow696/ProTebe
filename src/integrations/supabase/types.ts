@@ -19,6 +19,7 @@ export type Database = {
           name: string
           value: string
         }
+        ComputedFields: never
         Insert: {
           name: string
           value: string
@@ -34,6 +35,7 @@ export type Database = {
           created_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           user_id: string
@@ -47,22 +49,23 @@ export type Database = {
       couple_settings: {
         Row: {
           id: string
-          partner_a: Json
-          partner_b: Json
+          partner_a: NonNullable<Json>
+          partner_b: NonNullable<Json>
           start_date: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
-          partner_a?: Json
-          partner_b?: Json
+          partner_a?: NonNullable<Json>
+          partner_b?: NonNullable<Json>
           start_date?: string
           updated_at?: string
         }
         Update: {
           id?: string
-          partner_a?: Json
-          partner_b?: Json
+          partner_a?: NonNullable<Json>
+          partner_b?: NonNullable<Json>
           start_date?: string
           updated_at?: string
         }
@@ -75,6 +78,7 @@ export type Database = {
           partner: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           answer: string
           day: string
@@ -95,6 +99,7 @@ export type Database = {
           key: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           items?: string[]
           key: string
@@ -121,6 +126,7 @@ export type Database = {
           starts_at: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           all_day?: boolean
           author: string
@@ -156,6 +162,7 @@ export type Database = {
           id: string
           kind: string
         }
+        ComputedFields: never
         Insert: {
           author?: string
           created_at?: string
@@ -182,6 +189,7 @@ export type Database = {
           read_at: string | null
           reply_to: string | null
         }
+        ComputedFields: never
         Insert: {
           author?: string
           body?: string | null
@@ -224,6 +232,7 @@ export type Database = {
           location: string | null
           storage_path: string
         }
+        ComputedFields: never
         Insert: {
           author?: string
           caption?: string | null
@@ -250,6 +259,7 @@ export type Database = {
           partner: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           mood: string
           partner: string
@@ -267,6 +277,7 @@ export type Database = {
           last_seen: string
           partner: string
         }
+        ComputedFields: never
         Insert: {
           last_seen?: string
           partner: string
@@ -286,6 +297,7 @@ export type Database = {
           partner: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           auth: string
           created_at?: string
@@ -314,6 +326,7 @@ export type Database = {
           note: string | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           author: string
           created_at?: string
