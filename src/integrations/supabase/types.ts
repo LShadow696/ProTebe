@@ -454,7 +454,9 @@ export type Database = {
         Row: {
           auth: string
           created_at: string
+          discreet: boolean
           endpoint: string
+          last_delivered_at: string | null
           p256dh: string
           partner: string
           user_id: string
@@ -463,7 +465,9 @@ export type Database = {
         Insert: {
           auth: string
           created_at?: string
+          discreet?: boolean
           endpoint: string
+          last_delivered_at?: string | null
           p256dh: string
           partner: string
           user_id: string
@@ -471,7 +475,9 @@ export type Database = {
         Update: {
           auth?: string
           created_at?: string
+          discreet?: boolean
           endpoint?: string
+          last_delivered_at?: string | null
           p256dh?: string
           partner?: string
           user_id?: string

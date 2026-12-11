@@ -141,9 +141,9 @@ async function executeOperation(operation: OfflineOperation) {
   }
 }
 
-function deliverNotice(notice?: OfflineNotice) {
+function deliverNotice(notice: OfflineNotice | undefined, notificationId: string) {
   if (!notice) return;
-  void sendPush({ data: { to: OTHER[notice.me], title: notice.title, body: notice.body, tag: notice.tag, url: "/" } })
+  void sendPush({ data: { to: OTHER[notice.me], title: notice.title, body: notice.body, tag: notice.tag, url: "/", notificationId } })
     .catch(() => undefined);
 }
 
@@ -157,7 +157,7 @@ export async function saveOrQueue(input: OfflineOperationInput): Promise<{ queue
   }
   try {
     await executeOperation(operation);
-    deliverNotice(operation.notice);
+    deliverNotice(operation.notice, operation.id);
     return { queued: false };
   } catch (error) {
     if (!isRetryableWriteError(error)) throw error;
@@ -179,7 +179,7 @@ export async function flushOfflineQueue(): Promise<void> {
       try {
         await executeOperation(operation);
         await deleteOperation(operation.id);
-        deliverNotice(operation.notice);
+        deliverNotice(operation.notice, operation.id);
         sent += 1;
         emit({ pending: Math.max(0, state.pending - 1) });
       } catch (error) {

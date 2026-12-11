@@ -1,11 +1,12 @@
-import { Bell, BellOff, ExternalLink, Loader2 } from "lucide-react";
+import { Bell, BellOff, ExternalLink, EyeOff, Loader2 } from "lucide-react";
 import { usePushNotifications } from "@/lib/push";
 import { useIdentity } from "@/lib/couple";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 
 export function PushToggle() {
   const { identity } = useIdentity();
-  const { state, error, enable, disable } = usePushNotifications(identity);
+  const { state, error, enable, disable, discreet, discreetSaving, setDiscreet } = usePushNotifications(identity);
 
   return (
     <div className="card-soft mt-4 rounded-2xl p-4">
@@ -59,6 +60,18 @@ export function PushToggle() {
             )}
             {state === "on" ? "Vypnout upozornění" : "Zapnout upozornění"}
           </Button>
+          {state === "on" && (
+            <div className="mt-4 flex min-h-14 items-center justify-between gap-4 border-t border-border pt-3">
+              <div className="flex min-w-0 items-start gap-2.5">
+                <EyeOff className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+                <div>
+                  <label htmlFor="discreet-notifications" className="text-sm font-medium">Diskrétní oznámení</label>
+                  <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">Na uzamčené obrazovce bez názvu a obsahu. Platí jen pro tento telefon.</p>
+                </div>
+              </div>
+              <Switch id="discreet-notifications" checked={discreet} disabled={discreetSaving} onCheckedChange={(enabled) => void setDiscreet(enabled)} />
+            </div>
+          )}
         </>
       )}
       {error && <p role="alert" className="mt-2 text-xs text-destructive">{error}</p>}

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { canEdit, categoryFromTag, dueReminder, isVisibleTo, livePlan, shouldNotify } from "../src/lib/together-rules";
+import { canEdit, categoryFromTag, discreetPushContent, dueReminder, isPushExpired, isVisibleTo, livePlan, pushTtlSeconds, shouldNotify } from "../src/lib/together-rules";
 
 const NOW = new Date("2026-12-11T18:00:00").getTime();
 
@@ -31,6 +31,25 @@ describe("notification preferences", () => {
   });
   test("categories are on by default", () => {
     expect(shouldNotify([], categoryFromTag("message"))).toBe(true);
+  });
+  test("short-lived heart signals expire after five minutes", () => {
+    expect(pushTtlSeconds("kiss")).toBe(300);
+  });
+  test("messages remain deliverable for six hours", () => {
+    expect(pushTtlSeconds("chat")).toBe(21600);
+  });
+  test("plan reminders remain deliverable for three hours", () => {
+    expect(pushTtlSeconds("plan-123-start")).toBe(10800);
+  });
+  test("discreet content never includes the original title or body", () => {
+    const content = discreetPushContent();
+    expect(content.title).toBe("Pro Tebe 💗");
+    expect(content.body).not.toContain("soukromý");
+  });
+  test("expired pushes are dropped only at their expiry boundary", () => {
+    expect(isPushExpired("2026-12-11T18:05:00.000Z", NOW)).toBe(false);
+    expect(isPushExpired("2026-12-11T18:00:00.000Z", NOW)).toBe(true);
+    expect(isPushExpired(null, NOW)).toBe(false);
   });
 });
 

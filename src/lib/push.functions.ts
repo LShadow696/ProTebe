@@ -7,6 +7,7 @@ export interface SendPushInput {
   body: string;
   tag?: string | undefined;
   url?: string | undefined;
+  notificationId?: string | undefined;
 }
 
 export const sendPush = createServerFn({ method: "POST" })
@@ -21,6 +22,7 @@ export const sendPush = createServerFn({ method: "POST" })
       body: String(input.body).slice(0, 200),
       tag: input.tag ? String(input.tag).slice(0, 40) : undefined,
       url: input.url ? String(input.url).slice(0, 200) : undefined,
+      notificationId: input.notificationId ? String(input.notificationId).slice(0, 100) : undefined,
     } satisfies SendPushInput;
   })
   .handler(async ({ data, context }) => {
@@ -32,10 +34,7 @@ export const sendPush = createServerFn({ method: "POST" })
 
     const { getVapidCredentials } = await import("@/lib/vapid.server");
     const credentials = getVapidCredentials();
-    if (!credentials) {
-      return { sent: 0, skipped: "not-configured" as const };
-    }
-    const { subject, publicKey, privateKey } = credentials;
+    if (!credentials) return { sent: 0, skipped: "not-configured" as const };
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { categoryFromTag, shouldNotify } = await import("@/lib/together-rules");
@@ -49,66 +48,29 @@ export const sendPush = createServerFn({ method: "POST" })
 
     const { data: rows, error } = await supabaseAdmin
       .from("push_subscriptions")
-      .select("endpoint, p256dh, auth")
+      .select("endpoint, p256dh, auth, discreet")
       .eq("partner", data.to);
     if (error) throw error;
     if (!rows || rows.length === 0) return { sent: 0 };
 
-    const { buildPushPayload } = await import("@block65/webcrypto-web-push");
-    const stale: string[] = [];
+    const { deliverWebPush } = await import("@/lib/push-delivery.server");
     let sent = 0;
     let failed = 0;
-
     for (const row of rows) {
-      const subscription = {
-        endpoint: row.endpoint,
-        expirationTime: null,
-        keys: { p256dh: row.p256dh, auth: row.auth },
-      };
       try {
-        const payload = await buildPushPayload(
-          {
-            data: {
-              title: data.title,
-              body: data.body,
-              tag: data.tag ?? "protebe",
-              url: data.url ?? "/",
-            },
-            options: { ttl: 60 * 60, urgency: "high" },
-          },
-          subscription,
-          { subject, publicKey, privateKey },
-        );
-
-        const send = () => fetch(row.endpoint, {
-          method: payload.method,
-          headers: payload.headers,
-          body: payload.body as unknown as BodyInit,
-        });
-        let res = await send().catch(() => null);
-        // One retry for temporary push-service failures.
-        if (!res || res.status === 429 || res.status >= 500) {
-          await new Promise((r) => setTimeout(r, 800));
-          res = await send();
-        }
-
-        if (res.status === 404 || res.status === 410) {
-          stale.push(row.endpoint);
-        } else if (!res.ok) {
-          failed += 1;
-          console.error(`Push failed [${res.status}]: ${await res.text()}`);
-        } else {
-          sent += 1;
-        }
-      } catch (e) {
+        const status = await deliverWebPush(supabaseAdmin, row, {
+          title: data.title,
+          body: data.body,
+          tag: data.tag ?? "protebe",
+          url: data.url ?? "/",
+          ...(data.notificationId ? { notificationId: data.notificationId } : {}),
+        }, credentials);
+        if (status === "sent") sent += 1;
+        else if (status === "failed") failed += 1;
+      } catch (error) {
         failed += 1;
-        console.error("Push error", e);
+        console.error("Push error", error);
       }
     }
-
-    if (stale.length > 0) {
-      await supabaseAdmin.from("push_subscriptions").delete().in("endpoint", stale);
-    }
-
     return { sent, failed };
   });

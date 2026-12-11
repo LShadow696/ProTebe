@@ -11,6 +11,8 @@
 - [ ] Doručení upozornění a odezva na dvou fyzických telefonech — vyžaduje uživatelovy telefony.
 
 - [x] Trvalá offline fronta pro vzkazy, fotky, reakce, přání, sliby, plány, náladu a otázku dne; ověřeno uložení, restart a automatické odeslání po reconnectu bez vytvoření skutečných testovacích dat.
+- [x] Diskrétní oznámení pro každý telefon, ochrana proti duplicitám, vypršení neaktuálních zpráv a potvrzení posledního doručení; 26 testů a mobilní kontrola přepínače prošly.
+- [ ] Ověřit diskrétní zobrazení a doručení na iPhone 14 Pro a iPhone 11 Pro po zveřejnění — vyžaduje oba fyzické telefony.
 
 ## Hotovo (audit 19. 9. 2026)
 

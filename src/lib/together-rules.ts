@@ -53,6 +53,26 @@ export function shouldNotify(prefs: Array<{ category: string; enabled: boolean }
   return row ? row.enabled : true;
 }
 
+/** Short-lived signals disappear quickly; conversations and plans remain available longer. */
+export function pushTtlSeconds(tag: string | undefined | null): number {
+  const category = categoryFromTag(tag);
+  if (category === "kisses") return 5 * 60;
+  if (category === "plans") return 3 * 60 * 60;
+  if (category === "messages" || category === "moments" || category === "dice" || category === "wishes" || category === "daily") return 6 * 60 * 60;
+  return 60 * 60;
+}
+
+/** Generic lock-screen copy: private titles and body text never leave the server for discreet devices. */
+export function discreetPushContent() {
+  return { title: "Pro Tebe 💗", body: "Nové upozornění jen pro vás dva" };
+}
+
+export function isPushExpired(expiresAt: string | undefined | null, now: number = Date.now()): boolean {
+  if (!expiresAt) return false;
+  const expiry = new Date(expiresAt).getTime();
+  return Number.isFinite(expiry) && expiry <= now;
+}
+
 /** The plan the live card shows: running (started < 6h ago, not done) or starting today. */
 export function livePlan<T extends { starts_at: string; done: boolean }>(plans: T[], now: number = Date.now()): T | null {
   const today = new Date(now).toDateString();

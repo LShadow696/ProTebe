@@ -77,6 +77,8 @@ async function getRegistration() {
 export function usePushNotifications(me: PartnerId | null) {
   const [state, setState] = useState<PushState>("off");
   const [error, setError] = useState<string | null>(null);
+  const [discreet, setDiscreetState] = useState(false);
+  const [discreetSaving, setDiscreetSaving] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -104,12 +106,20 @@ export function usePushNotifications(me: PartnerId | null) {
         if (sub && me && active) {
           const { data: { user }, error: userError } = await supabase.auth.getUser();
           if (userError || !user) throw new Error("Přihlášení není dostupné");
+          const { data: existing, error: readError } = await supabase
+            .from("push_subscriptions")
+            .select("discreet")
+            .eq("endpoint", sub.endpoint)
+            .maybeSingle();
+          if (readError) throw readError;
           if (!active) return;
+          const savedDiscreet = existing?.discreet ?? false;
           const { error: saveError } = await supabase.from("push_subscriptions").upsert({
             endpoint: sub.endpoint, partner: me, p256dh: toKey(sub, "p256dh"),
-            auth: toKey(sub, "auth"), user_id: user.id,
+            auth: toKey(sub, "auth"), user_id: user.id, discreet: savedDiscreet,
           });
           if (saveError) throw saveError;
+          if (active) setDiscreetState(savedDiscreet);
         }
         if (active) setState(sub ? "on" : "off");
       } catch {
@@ -177,6 +187,7 @@ export function usePushNotifications(me: PartnerId | null) {
         p256dh: toKey(sub, "p256dh"),
         auth: toKey(sub, "auth"),
         user_id: user.id,
+        discreet,
       });
       if (error) throw error;
       setState("on");
@@ -185,7 +196,30 @@ export function usePushNotifications(me: PartnerId | null) {
       setError("Upozornění se nepodařilo zapnout. Zkontroluj připojení a zkus to znovu.");
       setState("off");
     }
-  }, [me]);
+  }, [me, discreet]);
+
+  const setDiscreet = useCallback(async (enabled: boolean) => {
+    const previous = discreet;
+    setDiscreetState(enabled);
+    setDiscreetSaving(true);
+    setError(null);
+    try {
+      const reg = await navigator.serviceWorker.getRegistration("/");
+      const sub = await reg?.pushManager.getSubscription();
+      if (!sub) throw new Error("Upozornění nejsou na tomto telefonu zapnutá");
+      const { error: updateError } = await supabase
+        .from("push_subscriptions")
+        .update({ discreet: enabled })
+        .eq("endpoint", sub.endpoint);
+      if (updateError) throw updateError;
+    } catch (updateError) {
+      console.error("Discreet push setting failed", updateError);
+      setDiscreetState(previous);
+      setError("Diskrétní režim se nepodařilo uložit. Zkus to znovu.");
+    } finally {
+      setDiscreetSaving(false);
+    }
+  }, [discreet]);
 
   const disable = useCallback(async () => {
     setState("working");
@@ -227,7 +261,7 @@ export function usePushNotifications(me: PartnerId | null) {
     };
   }, [me, state, enable]);
 
-  return { state, error, enable, disable };
+  return { state, error, enable, disable, discreet, discreetSaving, setDiscreet };
 }
 
 /** Fire-and-forget push to the other phone. */
