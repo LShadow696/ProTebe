@@ -5,6 +5,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { CloudCheck, Loader2, RefreshCw, Settings, UserCheck, WifiOff } from "lucide-react";
 import { Avatar } from "@/components/protebe/Avatar";
 import { BottomNav, type TabId } from "@/components/protebe/BottomNav";
+
+const TAB_ORDER: TabId[] = ["home", "moments", "chat", "wishes", "us"];
 import { Chat } from "@/components/protebe/Chat";
 import { Counter } from "@/components/protebe/Counter";
 import { KissSync } from "@/components/protebe/KissSync";
@@ -89,6 +91,7 @@ function App() {
   const queryClient = useQueryClient();
   const { identity, ready, choose } = useIdentity();
   const [tab, setTab] = useState<TabId>("home");
+  const [direction, setDirection] = useState(1);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const syncStatus = useRealtimeSync(true);
@@ -162,16 +165,22 @@ function App() {
           </div>
         )}
 
-        <AnimatePresence mode="wait">
+        <AnimatePresence mode="wait" initial={false} custom={direction}>
           <motion.div
             key={tab}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.22 }}
+            custom={direction}
+            variants={{
+              enter: (d: number) => ({ opacity: 0, x: d * 28, scale: 0.99, filter: "blur(3px)" }),
+              center: { opacity: 1, x: 0, scale: 1, filter: "blur(0px)" },
+              exit: (d: number) => ({ opacity: 0, x: d * -20, scale: 0.99, filter: "blur(2px)" }),
+            }}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            transition={{ type: "spring", stiffness: 420, damping: 40, mass: 0.7, opacity: { duration: 0.18 } }}
           >
             {tab === "home" && (
-              <div className="space-y-5">
+              <div className="stagger space-y-5">
                 {settings ? (
                   <Counter
                     startDate={settings.start_date}
@@ -237,7 +246,7 @@ function App() {
             )}
 
             {tab === "us" && (
-              <div className="space-y-4">
+              <div className="stagger space-y-4">
               <CoupleStats
                 kisses={kissesQuery.data ?? []}
                 messages={messagesQuery.data ?? []}
@@ -276,7 +285,7 @@ function App() {
 
       <BottomNav
         active={tab}
-        onChange={(next) => { setTab(next); window.scrollTo({ top: 0, behavior: "instant" }); }}
+        onChange={(next) => { setDirection(TAB_ORDER.indexOf(next) >= TAB_ORDER.indexOf(tab) ? 1 : -1); setTab(next); window.scrollTo({ top: 0, behavior: "instant" }); }}
         unread={
           tab === "chat"
             ? 0

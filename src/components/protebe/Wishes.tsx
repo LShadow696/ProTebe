@@ -100,7 +100,7 @@ export function Wishes({ me, partners, wishes, loading }: {
       ) : (
         <div className="space-y-2">
           {[...open, ...done].map((wish) => (
-            <motion.article key={wish.id} layout className={`glass grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-3 rounded-2xl p-3 ${wish.done ? "opacity-60" : ""}`}>
+            <motion.article key={wish.id} layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 420, damping: 36 }} className={`glass grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-3 rounded-2xl p-3 ${wish.done ? "opacity-60" : ""}`}>
               <Button
                 type="button"
                 variant="ghost"

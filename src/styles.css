@@ -454,3 +454,56 @@ body::before {
 .dice-face-6 { transform: rotateY(180deg) translateZ(38px); }
 .dice-shadow { width: 70px; height: 12px; border-radius: 9999px; background: radial-gradient(closest-side, var(--heart-shadow), transparent); }
 .dice-glow { background: radial-gradient(circle at 50% 35%, color-mix(in oklab, var(--heart-main) 22%, transparent), transparent 70%); }
+
+/* ---- iOS-grade motion ---- */
+:root {
+  --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
+}
+
+@layer base {
+  button, [role="button"], a, [role="tab"], [role="radio"] {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    transition-property: background-color, color, border-color, opacity, box-shadow;
+    transition-duration: 220ms;
+    transition-timing-function: var(--ease-ios);
+  }
+  :is(button, [role="button"], [role="tab"], [role="radio"]):not([style*="transform"]) {
+    transition-property: transform, background-color, color, border-color, opacity, box-shadow;
+  }
+  :is(button, [role="button"], [role="tab"], [role="radio"]):not(:disabled):not([style*="transform"]):active {
+    transform: scale(0.965);
+    transition-duration: 90ms;
+  }
+  input, textarea {
+    transition: border-color 220ms var(--ease-ios), box-shadow 220ms var(--ease-ios), background-color 220ms var(--ease-ios);
+  }
+  input:focus, textarea:focus {
+    box-shadow: 0 0 0 4px color-mix(in oklab, var(--primary) 16%, transparent);
+  }
+}
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Children of .stagger rise in one after another. */
+@utility stagger {
+  & > * {
+    animation: rise-in 560ms var(--ease-ios) both;
+  }
+  & > *:nth-child(2) { animation-delay: 50ms; }
+  & > *:nth-child(3) { animation-delay: 100ms; }
+  & > *:nth-child(4) { animation-delay: 150ms; }
+  & > *:nth-child(5) { animation-delay: 200ms; }
+  & > *:nth-child(6) { animation-delay: 250ms; }
+  & > *:nth-child(7) { animation-delay: 300ms; }
+  & > *:nth-child(n + 8) { animation-delay: 340ms; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button:not(:disabled):active { transform: none; }
+}

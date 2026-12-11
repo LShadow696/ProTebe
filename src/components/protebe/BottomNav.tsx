@@ -1,4 +1,5 @@
 import { Gift, Heart, Images, MessageCircle, Users } from "lucide-react";
+import { motion } from "motion/react";
 import { audio } from "@/lib/sound";
 import { Button } from "@/components/ui/button";
 
@@ -38,12 +39,21 @@ export function BottomNav({
                 audio.haptic("selection");
                 onChange(tab.id);
               }}
-              className={`relative h-full min-h-14 min-w-0 flex-1 flex-col gap-1 rounded-none px-0 text-[11px] font-medium hover:bg-secondary/40 [&_svg]:size-5 ${
+              className={`relative h-full min-h-14 min-w-0 flex-1 flex-col gap-1 rounded-none px-0 text-[11px] font-medium hover:bg-transparent [&_svg]:size-5 ${
                 isActive ? "text-primary" : "text-muted-foreground"
               }`}
             >
-              <span className={`flex h-7 w-12 items-center justify-center rounded-full transition-colors duration-300 ${isActive ? "bg-primary/10" : ""}`}>
-                <tab.icon className={`h-5 w-5 ${isActive && tab.id === "home" ? "fill-primary/25" : ""}`} />
+              <span className="relative flex h-7 w-12 items-center justify-center">
+                {isActive && (
+                  <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-full bg-primary/12" transition={{ type: "spring", stiffness: 520, damping: 38, mass: 0.8 }} />
+                )}
+                <motion.span
+                  className="relative"
+                  animate={isActive ? { scale: [1, 1.18, 1], y: [0, -2, 0] } : { scale: 1, y: 0 }}
+                  transition={{ duration: 0.42, ease: [0.34, 1.36, 0.64, 1] }}
+                >
+                  <tab.icon className={`h-5 w-5 transition-[fill] duration-300 ${isActive ? "fill-primary/25" : ""}`} />
+                </motion.span>
               </span>
               {tab.label}
               {tab.id === "chat" && unread ? (

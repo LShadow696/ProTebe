@@ -63,9 +63,10 @@ export function SettingsModal({
       requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('button[aria-label="Nastavení"]')?.focus({ preventScroll: true }));
     }}>
     <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
+      initial={{ opacity: 0, y: 48, scale: 0.98 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, y: 36, scale: 0.98 }}
+      transition={{ type: "spring", stiffness: 380, damping: 36, mass: 0.8 }}
       className="fixed inset-0 z-50 overflow-y-auto bg-background/95 backdrop-blur-xl"
     >
       <div className="mx-auto max-w-md px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))]">
