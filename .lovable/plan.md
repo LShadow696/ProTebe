@@ -5,13 +5,12 @@
 - Oba partneři sdílejí **jedno přihlášení** a v aplikaci jen volí „kdo drží telefon". Databáze proto partnery nerozliší – „jen autor smí mazat" a „jen pro mě" hlídá jen aplikace, ne server. To je hlavní mezera oproti vizi.
 - Realtime a offline cache fungují; neodeslané změny při zavření aplikace offline se ale ztratí (chybí trvalá fronta).
 - Upozornění: zařízení i kategorie existují, chybí diskrétní režim a kontrola vypršení na telefonech.
-- Kalendář byl dříve na tvé přání odstraněn – vizi ho obsahuje znovu (viz Rozhodnutí).
 
 ## Pořadí fází
 ```text
 F0 Audit dokumenty ─► F1 Dvě identity ─► F2 Offline fronta + sync stav
                                      └─► F3 Upozornění (diskrétní, deduplikace)
-F4 Design systém (dark výchozí) ─► F5 Domů přizpůsobitelné, cíle, alba
+F4 Design systém (auto vzhled) ─► F5 Domů přizpůsobitelné, cíle, alba
 F6 Soukromý prostor 18+ (zámek PIN/Face ID, skryté náhledy, hranice, galerie)
 F7 Rozšíření stávajících funkcí   F8 MCP/AI až nakonec
 ```
@@ -35,9 +34,9 @@ Vytvořím `PROTEBE_2_MASTER_AUDIT.md`, `PROTEBE_2_ROADMAP.md`, `PROTEBE_2_CHANG
 - `couple.ts`: identita z session místo localStorage; push upsert podle `auth.uid()`.
 - Pouze aditivní migrace, žádné mazání.
 
-## Rozhodnutí, která potřebuji
-- Kalendář: vrátit (vize) nebo dál jen Přání/Plány (dřívější volba)?
-- Výchozí vzhled: tmavý (vize) nebo dnešní automatický podle telefonu?
+## Rozhodnutí
+- Kalendář se nevrací; plánování zůstává v Přání a Plánech (výročí a připomínky přes Plány).
+- Vzhled zůstává automaticky podle telefonu, ruční přepínač zachován.
 
 ## Omezení
 - Live Activities a biometrie mimo Face ID odemčení v Safari nejdou; PIN/Face ID řeším přes WebAuthn.
