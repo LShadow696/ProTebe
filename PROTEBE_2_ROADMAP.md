@@ -1,0 +1,11 @@
+# ProTebe 2.0 – Roadmapa
+- [x] F0 Audit
+- [x] F1 Dvě samostatné identity
+- [ ] F1b Zrušit společný kód, až se oba přihlásí vlastním (čeká na tebe)
+- [ ] F2 Trvalá offline fronta a stav synchronizace
+- [ ] F3 Upozornění: diskrétní režim, deduplikace, vypršení
+- [ ] F4 Design systém (auto vzhled)
+- [ ] F5 Přizpůsobitelné Domů, společné cíle, alba
+- [ ] F6 Soukromý prostor 18+ (zámek PIN/Face ID, skryté náhledy, hranice, galerie)
+- [ ] F7 Rozšíření stávajících funkcí
+- [ ] F8 MCP/AI

@@ -2,21 +2,22 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import { Heart, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { unlockWithCode } from "@/lib/couple";
+import { unlockWithCode, type PartnerId } from "@/lib/couple";
 import { audio } from "@/lib/sound";
 
 export function Lock() {
   const [code, setCode] = useState("");
+  const [who, setWho] = useState<PartnerId | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!code.trim() || busy) return;
+    if (!code.trim() || !who || busy) return;
     setBusy(true);
     setError(null);
     try {
-    const result = await unlockWithCode(code);
+    const result = await unlockWithCode(code, who);
     if (result.ok) {
       audio.playChime();
       audio.haptic(40);
@@ -53,7 +54,15 @@ export function Lock() {
         </div>
 
         <div className="cosmic-surface mt-12 rounded-2xl p-5">
-          <label htmlFor="secret-code" className="editorial-label ml-1 block text-left">Tajný kód</label>
+          <p className="editorial-label ml-1 text-left">Kdo jsi?</p>
+          <div role="radiogroup" aria-label="Kdo jsi?" className="mt-3 grid grid-cols-2 gap-2">
+            {([["frantisek", "František"], ["michaela", "Michaela"]] as const).map(([id, label]) => (
+              <Button key={id} type="button" role="radio" aria-checked={who === id} variant={who === id ? "default" : "outline"} onClick={() => setWho(id)} className="h-12 rounded-xl">
+                {label}
+              </Button>
+            ))}
+          </div>
+          <label htmlFor="secret-code" className="editorial-label ml-1 mt-5 block text-left">Tvůj kód</label>
           <input
             id="secret-code"
             type="password"
@@ -61,13 +70,13 @@ export function Lock() {
             onChange={(e) => setCode(e.target.value)}
             autoComplete="current-password"
             inputMode="text"
-            placeholder="Zadej náš kód"
+            placeholder="Zadej svůj kód"
             className="mt-3 h-14 w-full rounded-xl border border-input bg-background/35 px-5 text-center text-base outline-none transition-shadow placeholder:text-muted-foreground/55 focus:ring-2 focus:ring-ring"
           />
 
           {error && <p role="alert" className="mt-3 text-xs text-destructive">{error}</p>}
 
-          <Button type="submit" disabled={busy || !code.trim()} className="cosmic-button mt-4 h-14 w-full rounded-xl text-sm font-semibold">
+          <Button type="submit" disabled={busy || !who || !code.trim()} className="cosmic-button mt-4 h-14 w-full rounded-xl text-sm font-semibold">
             {busy && <Loader2 className="h-4 w-4 animate-spin" />} Odemknout
           </Button>
         </div>

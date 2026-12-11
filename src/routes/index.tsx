@@ -89,7 +89,7 @@ function ProTebe() {
 
 function App() {
   const queryClient = useQueryClient();
-  const { identity, ready, choose } = useIdentity();
+  const { identity, ready, choose, locked } = useIdentity();
   const [tab, setTab] = useState<TabId>("home");
   const [direction, setDirection] = useState(1);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -259,6 +259,7 @@ function App() {
                 presence={presenceQuery.data ?? []}
                 momentsCount={momentsQuery.data?.length ?? 0}
                 messagesCount={messagesQuery.data?.length ?? 0}
+                switchLocked={locked}
                 onSwitch={(id) => {
                   choose(id);
                   audio.haptic(40);

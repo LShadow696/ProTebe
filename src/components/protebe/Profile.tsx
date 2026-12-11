@@ -18,6 +18,7 @@ export function Profile({
   momentsCount,
   messagesCount,
   onSwitch,
+  switchLocked = false,
   onOpenSettings,
   onChanged,
 }: {
@@ -27,6 +28,7 @@ export function Profile({
   momentsCount: number;
   messagesCount: number;
   onSwitch: (id: PartnerId) => void;
+  switchLocked?: boolean;
   onOpenSettings: () => void;
   onChanged: () => void;
 }) {
@@ -111,7 +113,7 @@ export function Profile({
       ))}
 
       <div className="card-soft space-y-3 rounded-2xl p-4">
-        <button
+        {!switchLocked && <button
           type="button"
           onClick={() => onSwitch(OTHER[me])}
           className="flex min-h-12 w-full items-center justify-between rounded-xl bg-secondary/40 px-4 py-3 text-left text-sm active:scale-95"
@@ -120,7 +122,7 @@ export function Profile({
             <UserCheck className="h-4 w-4 text-gold" />
             Přepnout na {partners[OTHER[me]].name}
           </span>
-        </button>
+        </button>}
 
         <button
           type="button"

@@ -33,15 +33,18 @@ export type Database = {
       couple_members: {
         Row: {
           created_at: string
+          partner: string | null
           user_id: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
+          partner?: string | null
           user_id: string
         }
         Update: {
           created_at?: string
+          partner?: string | null
           user_id?: string
         }
         Relationships: []
@@ -517,6 +520,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      current_partner: { Args: Record<PropertyKey, never>; Returns: string }
       is_couple_member: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {

@@ -19,6 +19,7 @@
 - Load bounded chat history newest-first and reverse for display; guard read-receipt attempts to prevent render-driven duplicate writes.
 - Expire remote heart-hold signals when heartbeats stop; stop local holds when the page becomes hidden so feedback cannot remain stuck after suspension.
 - Keep isolated Bun regression tests under tests/ outside the app compilation graph to avoid test-runtime globals affecting browser and server types.
-- Visibility ("shared" / "later" / "private") and author-only edits are enforced by pure rules in src/lib/together-rules.ts shared by UI and server; the couple shares one login, so the database cannot tell partners apart.
+- Visibility and author-only deletes are enforced by RLS via current_partner() and mirrored in src/lib/together-rules.ts for the UI.
 - Push delivery checks the recipient's notification_prefs on the server (sendPush and the cron); categories derive from the push tag via categoryFromTag.
 - Plan reminders ride on the existing event-reminders cron route (every 15 min) rather than a separate schedule.
+- Each partner signs in with their own account (couple_members.partner); RLS uses public.current_partner() for author/visibility, and NULL partner = legacy shared login kept only for transition.

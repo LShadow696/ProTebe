@@ -98,29 +98,56 @@ export function readIdentity(): PartnerId | null {
   return v === "frantisek" || v === "michaela" ? v : null;
 }
 
+export const PARTNER_EMAIL: Record<PartnerId, string> = {
+  frantisek: "frantisek@protebe.app",
+  michaela: "michaela@protebe.app",
+};
+
+/** Partner bound to a personal account, or null for the legacy shared login. */
+export function partnerFromEmail(email: string | null | undefined): PartnerId | null {
+  if (email === PARTNER_EMAIL.frantisek) return "frantisek";
+  if (email === PARTNER_EMAIL.michaela) return "michaela";
+  return null;
+}
+
 export function useIdentity() {
   const [identity, setIdentity] = useState<PartnerId | null>(null);
+  const [locked, setLocked] = useState(false);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    setIdentity(readIdentity());
-    setReady(true);
-    const refresh = () => setIdentity(readIdentity());
+    let active = true;
+    const apply = (email: string | null | undefined) => {
+      const bound = partnerFromEmail(email);
+      if (!active) return;
+      if (bound) {
+        if (readIdentity() !== bound) window.localStorage.setItem(IDENTITY_KEY, bound);
+        setIdentity(bound);
+      } else setIdentity(readIdentity());
+      setLocked(!!bound);
+      setReady(true);
+    };
+    supabase.auth.getSession().then(({ data }) => apply(data.session?.user.email)).catch(() => apply(null));
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => apply(session?.user.email));
+    const refresh = () => supabase.auth.getSession().then(({ data }) => apply(data.session?.user.email)).catch(() => {});
     window.addEventListener("protebe-identity-changed", refresh);
     window.addEventListener("storage", refresh);
     return () => {
+      active = false;
+      sub.subscription.unsubscribe();
       window.removeEventListener("protebe-identity-changed", refresh);
       window.removeEventListener("storage", refresh);
     };
   }, []);
 
   const choose = (id: PartnerId) => {
+    if (locked) return;
     window.localStorage.setItem(IDENTITY_KEY, id);
     setIdentity(id);
     window.dispatchEvent(new Event("protebe-identity-changed"));
   };
 
-  return { identity, ready, choose };
+  return { identity, ready, choose, locked };
 }
 
 /* ---------------- session (shared secret code) ---------------- */
@@ -145,11 +172,21 @@ export function useCoupleSession() {
   return signedIn;
 }
 
-export async function unlockWithCode(code: string) {
+/** Signs in to the partner's own account; falls back to the legacy shared code during the transition. */
+export async function unlockWithCode(code: string, partner?: PartnerId) {
+  const password = code.trim();
+  if (partner) {
+    const own = await supabase.auth.signInWithPassword({ email: PARTNER_EMAIL[partner], password });
+    if (!own.error) return { ok: true as const };
+  }
   const { error } = await supabase.auth.signInWithPassword({
     email: COUPLE_EMAIL,
-    password: code.trim(),
+    password,
   });
+  if (!error && partner && typeof window !== "undefined") {
+    window.localStorage.setItem(IDENTITY_KEY, partner);
+    window.dispatchEvent(new Event("protebe-identity-changed"));
+  }
   return error ? { ok: false as const, message: error.message } : { ok: true as const };
 }
 
