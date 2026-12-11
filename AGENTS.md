@@ -24,3 +24,4 @@
 - Plan reminders ride on the existing event-reminders cron route (every 15 min) rather than a separate schedule.
 - Each partner signs in with their own account (couple_members.partner); RLS uses public.current_partner() for author/visibility, and NULL partner = legacy shared login kept only for transition.
 - Durable offline writes use IndexedDB through saveOrQueue; TanStack mutations use networkMode `always` so queueing runs while offline.
+- Home section order/visibility is phone-local (localStorage via src/lib/home-layout.ts); hiding never removes a feature.

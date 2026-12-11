@@ -7,6 +7,7 @@ import { Avatar } from "./Avatar";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Button } from "@/components/ui/button";
 import { FeedbackSettings } from "./FeedbackSettings";
+import { HomeLayoutSettings } from "./HomeLayoutSettings";
 import { audio } from "@/lib/sound";
 import { AppearanceSettings } from "./AppearanceSettings";
 import { HealthCheck, NotificationPrefs } from "./NotificationPrefs";
@@ -98,6 +99,7 @@ export function SettingsModal({
         <PartnerFields id="frantisek" value={a} onChange={setA} title="On" />
         <PartnerFields id="michaela" value={b} onChange={setB} title="Ona" />
         <FeedbackSettings />
+        <HomeLayoutSettings />
         <NotificationPrefs />
         <HealthCheck />
 

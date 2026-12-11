@@ -1,3 +1,4 @@
+import { useHomeLayout, visibleSections } from "@/lib/home-layout";
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "motion/react";
@@ -133,6 +134,7 @@ function App() {
 
   const settings = settingsQuery.data;
   const settingsFailed = settingsQuery.isError && !settings;
+  const [homeLayout] = useHomeLayout();
   const relevantQueries = tab === "chat" ? [messagesQuery] : tab === "moments" ? [momentsQuery] : tab === "wishes" ? [wishesQuery] : tab === "us" ? [settingsQuery, kissesQuery, messagesQuery, momentsQuery] : [settingsQuery, momentsQuery, kissesQuery, moodsQuery];
   const failedQueries = relevantQueries.filter((query) => query.isError);
 
@@ -223,17 +225,23 @@ function App() {
                 ) : (
                   <SkeletonCard />
                 )}
-                <LivePlanCard me={identity} partners={partners} presence={presenceQuery.data ?? []} />
-                <ThinkingOfYou me={identity} partners={partners} kisses={kissesQuery.data ?? []} />
-                <Memories moments={momentsQuery.data ?? []} />
-                <MoodOfDay me={identity} partners={partners} moods={moodsQuery.data ?? []} />
-                <DailyQuestion me={identity} partners={partners} />
-                <KissSync
-                  me={identity}
-                  partners={partners}
-                  kisses={kissesQuery.data ?? []}
-                  presence={presenceQuery.data ?? []}
-                />
+                {visibleSections(homeLayout).map((id) => (
+                  <div key={id}>
+                    {id === "live" && <LivePlanCard me={identity} partners={partners} presence={presenceQuery.data ?? []} />}
+                    {id === "thinking" && <ThinkingOfYou me={identity} partners={partners} kisses={kissesQuery.data ?? []} />}
+                    {id === "memories" && <Memories moments={momentsQuery.data ?? []} />}
+                    {id === "mood" && <MoodOfDay me={identity} partners={partners} moods={moodsQuery.data ?? []} />}
+                    {id === "question" && <DailyQuestion me={identity} partners={partners} />}
+                    {id === "kiss" && (
+                      <KissSync
+                        me={identity}
+                        partners={partners}
+                        kisses={kissesQuery.data ?? []}
+                        presence={presenceQuery.data ?? []}
+                      />
+                    )}
+                  </div>
+                ))}
               </div>
             )}
 

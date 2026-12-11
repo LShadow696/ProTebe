@@ -4,8 +4,8 @@
 - [ ] F1b Zrušit společný kód, až se oba přihlásí vlastním (čeká na tebe)
 - [x] F2 Trvalá offline fronta a stav synchronizace
 - [x] F3 Upozornění: diskrétní režim, deduplikace, vypršení
-- [ ] F4 Design systém (auto vzhled)
-- [ ] F5 Přizpůsobitelné Domů, společné cíle, alba
+- [x] F4 Design systém (auto vzhled)
+- [ ] F5 Přizpůsobitelné Domů (hotovo), společné cíle, alba
 - [ ] F6 Soukromý prostor 18+ (zámek PIN/Face ID, skryté náhledy, hranice, galerie)
 - [ ] F7 Rozšíření stávajících funkcí
 - [ ] F8 MCP/AI
