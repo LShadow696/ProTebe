@@ -1,5 +1,15 @@
 # Roadmap
 
+## Kontrola spolehlivosti (11. 12. 2026)
+
+- [x] Přihlášení prošlo v náhledu i na pwnz.shop; vzkazy, reakce, odpovědi, fotky a Přání ověřeny ve dvou přihlášených oknech; dočasná testovací data uklizena.
+- [x] Opravena obnova odkazů na fotky, načtení nejnovějších vzkazů a opakované potvrzování přečtení; tři regresní testy prošly.
+- [x] Opraveno přiřazení upozornění při změně držitele telefonu; ověřeno se simulovaným přihlášením k upozorněním a kontrolou chyb.
+- [x] Ověřena Přání, zachování čtyř vlastních seznamů kostek, přepínání vzhledu a místní simulovaná odezva; žádná funkce ani vlastní texty neodebrány.
+- [x] Opraveno a ve dvou oknech ověřeno ukončení pulzování srdíčka při přerušeném spojení.
+- [x] Uživatel potvrdil zachování pouze Přání; kalendář nevracet.
+- [ ] Doručení upozornění a odezva na dvou fyzických telefonech — vyžaduje uživatelovy telefony.
+
 ## Hotovo (audit 19. 9. 2026)
 
 - [x] Zámek aplikace společným kódem, volba „kdo drží telefon".

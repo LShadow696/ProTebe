@@ -15,3 +15,7 @@
 - Keep appearance in a browser-safe shared provider with phone-local persistence and live system-theme detection; data-theme controls all global surfaces independently of mood accents.
 - Render ambient motion through semantic gradient tokens on a single fixed background layer, with a static reduced-motion fallback, to preserve readability and avoid decorative overlays.
 - Keep the interactive heart's visuals CSS-driven within a stable design-system Button hit area; reduced motion must retain state feedback without looping transforms.
+- Refresh signed photo URLs before expiration and on focus; synchronize phone identity changes across hooks so push subscriptions stay assigned to the selected partner.
+- Load bounded chat history newest-first and reverse for display; guard read-receipt attempts to prevent render-driven duplicate writes.
+- Expire remote heart-hold signals when heartbeats stop; stop local holds when the page becomes hidden so feedback cannot remain stuck after suspension.
+- Keep isolated Bun regression tests under tests/ outside the app compilation graph to avoid test-runtime globals affecting browser and server types.

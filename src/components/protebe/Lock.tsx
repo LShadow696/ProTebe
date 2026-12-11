@@ -8,22 +8,26 @@ import { audio } from "@/lib/sound";
 export function Lock() {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!code.trim()) return;
+    if (!code.trim() || busy) return;
     setBusy(true);
-    setError(false);
+    setError(null);
+    try {
     const result = await unlockWithCode(code);
-    setBusy(false);
     if (result.ok) {
       audio.playChime();
       audio.haptic(40);
     } else {
-      setError(true);
+      setError(result.message === "Invalid login credentials" ? "Tento kód nesedí, zkus to znovu." : "Přihlášení teď není dostupné. Zkontroluj připojení a zkus to znovu.");
       audio.haptic([60, 40, 60]);
     }
+    } catch {
+      setError("Nepodařilo se spojit s aplikací. Zkontroluj připojení a zkus to znovu.");
+      audio.haptic("error");
+    } finally { setBusy(false); }
   };
 
   return (
@@ -61,7 +65,7 @@ export function Lock() {
             className="mt-3 h-14 w-full rounded-xl border border-input bg-background/35 px-5 text-center text-base outline-none transition-shadow placeholder:text-muted-foreground/55 focus:ring-2 focus:ring-ring"
           />
 
-          {error && <p className="mt-3 text-xs text-destructive">Tento kód nesedí, zkus to znovu.</p>}
+          {error && <p role="alert" className="mt-3 text-xs text-destructive">{error}</p>}
 
           <Button type="submit" disabled={busy || !code.trim()} className="cosmic-button mt-4 h-14 w-full rounded-xl text-sm font-semibold">
             {busy && <Loader2 className="h-4 w-4 animate-spin" />} Odemknout

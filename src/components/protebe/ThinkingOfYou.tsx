@@ -24,6 +24,7 @@ export function ThinkingOfYou({
   const holdingRef = useRef(false);
   const meetSent = useRef(false);
   const pulseTimer = useRef<number | null>(null);
+  const partnerTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const sendKiss = useSendKiss();
   const meetCount = kisses.filter((k) => k.kind === "meet").length;
 
@@ -32,12 +33,17 @@ export function ThinkingOfYou({
     channel
       .on("broadcast", { event: "touch" }, ({ payload }) => {
         if (payload?.from !== partnerId) return;
-        setPartnerHolding(Boolean(payload.holding));
+        if (partnerTimeout.current) clearTimeout(partnerTimeout.current);
+        const touching = Boolean(payload.holding);
+        setPartnerHolding(touching);
+        if (touching) partnerTimeout.current = setTimeout(() => setPartnerHolding(false), 4500);
       })
       .subscribe();
     channelRef.current = channel;
     return () => {
       supabase.removeChannel(channel);
+      if (partnerTimeout.current) clearTimeout(partnerTimeout.current);
+      setPartnerHolding(false);
       channelRef.current = null;
     };
   }, [partnerId]);
@@ -90,6 +96,12 @@ export function ThinkingOfYou({
   };
 
   useEffect(() => () => { if (pulseTimer.current) window.clearInterval(pulseTimer.current); }, []);
+
+  useEffect(() => {
+    const pause = () => { if (document.visibilityState !== "visible") stop(); };
+    document.addEventListener("visibilitychange", pause);
+    return () => document.removeEventListener("visibilitychange", pause);
+  });
 
   const active = holding || partnerHolding;
   const gradientId = useId();

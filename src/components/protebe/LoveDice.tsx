@@ -25,7 +25,7 @@ const LIST_LABELS: Record<ListKey, string> = {
   moods: "Jak (nálada)",
 };
 
-const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)]!;
+const pick = (a: string[]) => a[Math.floor(Math.random() * a.length)] ?? "";
 
 type Mode = "touch" | "position";
 
@@ -42,7 +42,7 @@ function Face({ n }: { n: number }) {
   return (
     <div className={`dice-face dice-face-${n}`}>
       {Array.from({ length: 9 }, (_, i) => (
-        <span key={i} className={PIPS[n]!.includes(i + 1) ? "dice-pip" : ""} />
+        <span key={i} className={PIPS[n]?.includes(i + 1) ? "dice-pip" : ""} />
       ))}
     </div>
   );
@@ -58,7 +58,8 @@ function useDiceLists() {
       for (const row of data ?? []) {
         const k = row.key as ListKey;
         if (k in DEFAULTS && Array.isArray(row.items) && row.items.length > 0) {
-          lists[k] = row.items.filter((i): i is string => typeof i === "string" && i.trim().length > 0);
+          const items = row.items.filter((i): i is string => typeof i === "string" && i.trim().length > 0);
+          if (items.length > 0) lists[k] = items;
         }
       }
       return lists;
@@ -77,13 +78,13 @@ export function LoveDice({ me, partners }: { me: PartnerId; partners: Record<Par
   const [result, setResult] = useState<string[] | null>(null);
   const [drafts, setDrafts] = useState<Record<ListKey, string>>({ actions: "", places: "", positions: "", moods: "" });
 
-  const { data: lists } = useDiceLists();
+  const { data: lists, isPending: listsPending, isError: listsError, refetch: reloadLists } = useDiceLists();
   const L: Lists = lists ?? ({ ...DEFAULTS } as Lists);
 
   // Realtime: partner's edits appear immediately
   useEffect(() => {
     const channel = supabase
-      .channel("dice-lists")
+      .channel(`dice-lists-${crypto.randomUUID()}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "dice_lists" }, () => {
         queryClient.invalidateQueries({ queryKey: ["dice-lists"] });
       })
@@ -128,10 +129,11 @@ export function LoveDice({ me, partners }: { me: PartnerId; partners: Record<Par
   };
 
   const throwDice = () => {
-    if (rolling) return;
+    if (rolling || listsPending || listsError) return;
     const who: PartnerId = Math.random() < 0.5 ? me : me === "frantisek" ? "michaela" : "frantisek";
     const face = 1 + Math.floor(Math.random() * 6);
-    const target = FACE_ROT[face]!;
+    const target = FACE_ROT[face];
+    if (!target) return;
     const spins = reduce ? 0 : 2 + Math.floor(Math.random() * 2);
     audio.haptic("light");
     setRolling(true);
@@ -189,6 +191,7 @@ export function LoveDice({ me, partners }: { me: PartnerId; partners: Record<Par
           <button
             type="button"
             aria-label={editing ? "Zavřít úpravy" : "Upravit texty"}
+            disabled={listsPending || listsError || rolling}
             onClick={() => (editing ? (audio.haptic("selection"), setEditing(false)) : startEditing())}
             className="flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary"
           >
@@ -204,6 +207,9 @@ export function LoveDice({ me, partners }: { me: PartnerId; partners: Record<Par
           </button>
         </div>
       </div>
+
+      {listsPending && <p role="status" className="relative mt-3 text-sm text-muted-foreground">Načítám vaše texty…</p>}
+      {listsError && <div role="alert" className="relative mt-3 text-sm text-destructive">Vaše texty se nepodařilo načíst. <Button variant="outline" size="sm" onClick={() => void reloadLists()}>Zkusit znovu</Button></div>}
 
       {editing ? (
         <div className="relative mt-3 space-y-4">
@@ -260,6 +266,7 @@ export function LoveDice({ me, partners }: { me: PartnerId; partners: Record<Par
             type="button"
             onClick={throwDice}
             aria-label="Hodit kostkou"
+            disabled={rolling || listsPending || listsError}
             className="dice-stage relative mx-auto mt-6 flex flex-col items-center"
           >
             <motion.div
@@ -316,7 +323,7 @@ export function LoveDice({ me, partners }: { me: PartnerId; partners: Record<Par
             </AnimatePresence>
           </div>
 
-          <Button className="relative mt-2 w-full gap-2" size="lg" onClick={throwDice} disabled={rolling}>
+          <Button className="relative mt-2 w-full gap-2" size="lg" onClick={throwDice} disabled={rolling || listsPending || listsError}>
             <RotateCcw className={`h-4 w-4 ${rolling && !reduce ? "animate-spin" : ""}`} />
             {result ? "Hodit znovu" : "Hodit kostkou"}
           </Button>

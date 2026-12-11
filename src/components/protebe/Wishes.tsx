@@ -94,7 +94,8 @@ export function Wishes({ me, partners, wishes, loading }: {
                 type="button"
                 variant="ghost"
                 size="icon"
-                onClick={() => { audio.haptic(20); toggleWish.mutate(wish); }}
+                disabled={toggleWish.isPending}
+                onClick={() => { setError(null); audio.haptic(20); toggleWish.mutate(wish, { onError: () => setError("Změnu přání se nepodařilo uložit. Zkus to znovu.") }); }}
                 aria-label={wish.done ? "Vrátit mezi nesplněná" : "Označit jako splněné"}
                 className={`h-11 w-11 rounded-full border ${wish.done ? "border-primary bg-primary/20 text-primary" : "border-border text-muted-foreground"}`}
               >
@@ -109,7 +110,8 @@ export function Wishes({ me, partners, wishes, loading }: {
                 type="button"
                 variant="ghost"
                 size="icon"
-                onClick={() => { audio.haptic(50); deleteWish.mutate(wish.id); }}
+                disabled={deleteWish.isPending}
+                onClick={() => { if (!window.confirm("Opravdu smazat toto společné přání?")) return; setError(null); audio.haptic(50); deleteWish.mutate(wish.id, { onError: () => setError("Přání se nepodařilo smazat. Zkus to znovu.") }); }}
                 aria-label="Smazat přání"
                 className="h-11 w-11 text-muted-foreground"
               >

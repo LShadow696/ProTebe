@@ -52,6 +52,14 @@ export function Chat({
   const composer = useRef<HTMLTextAreaElement>(null);
   const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
   const lastId = useRef<string | null>(null);
+  const readingIds = useRef(new Set<string>());
+  const [visible, setVisible] = useState(document.visibilityState === "visible");
+
+  useEffect(() => {
+    const update = () => setVisible(document.visibilityState === "visible");
+    document.addEventListener("visibilitychange", update);
+    return () => document.removeEventListener("visibilitychange", update);
+  }, []);
 
   const sendMessage = useSendMessage();
   const markRead = useMarkMessagesRead();
@@ -95,10 +103,13 @@ export function Chat({
   }, [newest, me, partners]);
 
   useEffect(() => {
-    const unread = messages.filter((m) => m.author !== me && !m.read_at && !m.id.startsWith('temp-'));
+    if (!visible) return;
+    const unread = messages.filter((m) => m.author !== me && !m.read_at && !m.id.startsWith('temp-') && !readingIds.current.has(m.id));
     if (unread.length === 0) return;
-    markRead.mutate({ me, ids: unread.map((m) => m.id) });
-  }, [messages, me, markRead]);
+    const ids = unread.map((m) => m.id);
+    ids.forEach((id) => readingIds.current.add(id));
+    markRead.mutate({ me, ids }, { onError: () => setError("Potvrzení přečtení se nepodařilo uložit. Zkus vzkazy znovu otevřít.") });
+  }, [messages, me, markRead, visible]);
 
   const send = async (imagePath = failedPhoto ?? undefined) => {
     const text = body.trim();

@@ -36,6 +36,7 @@ export function Moments({
   const [onlyFavorites, setOnlyFavorites] = useState(false);
 
   const visible = onlyFavorites ? moments.filter((m) => m.favorite) : moments;
+  const activeMoment = open ? moments.find((moment) => moment.id === open.id) ?? open : null;
   const { data: urls } = useSignedUrls(moments.map((m) => m.storage_path));
 
   const upload = async (files: FileList | null) => {
@@ -226,16 +227,16 @@ export function Moments({
       )}
 
       <AnimatePresence>
-        {open && (
+        {activeMoment && (
           <Fullscreen
-            moment={open}
-            url={urls?.[open.storage_path]}
-            author={partners[open.author].name}
+            moment={activeMoment}
+            url={urls?.[activeMoment.storage_path]}
+            author={partners[activeMoment.author].name}
             onClose={() => setOpen(null)}
-            onToggleFavorite={() => toggleFavorite(open)}
-            onDelete={() => remove(open)}
-             onSaveCaption={(caption) => saveCaption(open, caption)}
-             onSaveDetails={(caption, location) => saveDetails(open, caption, location)}
+            onToggleFavorite={() => toggleFavorite(activeMoment)}
+            onDelete={() => remove(activeMoment)}
+             onSaveCaption={(caption) => saveCaption(activeMoment, caption)}
+             onSaveDetails={(caption, location) => saveDetails(activeMoment, caption, location)}
           />
         )}
       </AnimatePresence>

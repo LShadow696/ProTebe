@@ -118,6 +118,8 @@ function App() {
 
   const settings = settingsQuery.data;
   const settingsFailed = settingsQuery.isError && !settings;
+  const relevantQueries = tab === "chat" ? [messagesQuery] : tab === "moments" ? [momentsQuery] : tab === "wishes" ? [wishesQuery] : tab === "us" ? [settingsQuery, kissesQuery, messagesQuery, momentsQuery] : [settingsQuery, momentsQuery, kissesQuery, moodsQuery];
+  const failedQueries = relevantQueries.filter((query) => query.isError);
 
   return (
     <main className="relative min-h-[100dvh] overflow-x-hidden pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
@@ -149,6 +151,15 @@ function App() {
             <Avatar partner={identity} info={partners[identity]} size="sm" />
           </div>
         </header>
+
+        {failedQueries.length > 0 && (
+          <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/30 p-3">
+            <p className="text-sm text-destructive">Některá společná data se nepodařilo načíst.</p>
+            <Button variant="outline" size="sm" onClick={() => { void Promise.all(failedQueries.map((query) => query.refetch())); }}>
+              <RefreshCw className="h-4 w-4" /> Zkusit znovu
+            </Button>
+          </div>
+        )}
 
         <AnimatePresence mode="wait">
           <motion.div

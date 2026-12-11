@@ -103,11 +103,19 @@ export function useIdentity() {
   useEffect(() => {
     setIdentity(readIdentity());
     setReady(true);
+    const refresh = () => setIdentity(readIdentity());
+    window.addEventListener("protebe-identity-changed", refresh);
+    window.addEventListener("storage", refresh);
+    return () => {
+      window.removeEventListener("protebe-identity-changed", refresh);
+      window.removeEventListener("storage", refresh);
+    };
   }, []);
 
   const choose = (id: PartnerId) => {
     window.localStorage.setItem(IDENTITY_KEY, id);
     setIdentity(id);
+    window.dispatchEvent(new Event("protebe-identity-changed"));
   };
 
   return { identity, ready, choose };
@@ -122,7 +130,7 @@ export function useCoupleSession() {
     let active = true;
     supabase.auth.getSession().then(({ data }) => {
       if (active) setSignedIn(!!data.session);
-    });
+    }).catch(() => { if (active) setSignedIn(false); });
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
       setSignedIn(!!session);
     });
@@ -178,7 +186,7 @@ export function useRealtimeSync(enabled: boolean) {
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
     setStatus(navigator.onLine ? "connecting" : "offline");
 
-    const channel = supabase.channel(`protebe-sync-${connectionAttempt}`);
+    const channel = supabase.channel(`protebe-sync-${connectionAttempt}-${crypto.randomUUID()}`);
 
     TABLES.forEach((table) => {
       channel.on(
@@ -236,11 +244,15 @@ export function useRealtimeSync(enabled: boolean) {
     const onOffline = () => setStatus("offline");
 
     window.addEventListener("focus", restore);
+    const refreshTimer = window.setInterval(() => {
+      if (document.visibilityState === "visible" && navigator.onLine) void refreshSharedData();
+    }, 30000);
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       window.removeEventListener("focus", restore);
+      window.clearInterval(refreshTimer);
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
       document.removeEventListener("visibilitychange", onVisible);
@@ -322,10 +334,19 @@ export function useMessages(enabled: boolean) {
       const { data, error } = await supabase
         .from("messages")
         .select("*")
-        .order("created_at", { ascending: true })
-        .limit(2000);
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(0, 999);
       if (error) throw error;
-      return (data ?? []) as unknown as ChatMessage[];
+      const rows = [...(data ?? [])];
+      if (rows.length === 1000) {
+        const { data: older, error: olderError } = await supabase.from("messages")
+          .select("*").order("created_at", { ascending: false })
+          .order("id", { ascending: false }).range(1000, 1999);
+        if (olderError) throw olderError;
+        rows.push(...(older ?? []));
+      }
+      return rows.reverse() as unknown as ChatMessage[];
     },
   });
 }
@@ -389,6 +410,8 @@ export function useSignedUrls(paths: string[]) {
     queryKey: ["signed-urls", key],
     enabled: paths.length > 0,
     staleTime: 4 * 60 * 1000,
+    refetchInterval: 4 * 60 * 1000,
+    refetchOnWindowFocus: "always",
     queryFn: async (): Promise<Record<string, string>> => {
       const { data, error } = await supabase.storage.from(BUCKET).createSignedUrls(paths, 5 * 60);
       if (error) throw error;

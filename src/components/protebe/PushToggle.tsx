@@ -1,10 +1,11 @@
 import { Bell, BellOff, ExternalLink, Loader2 } from "lucide-react";
 import { usePushNotifications } from "@/lib/push";
 import { useIdentity } from "@/lib/couple";
+import { Button } from "@/components/ui/button";
 
 export function PushToggle() {
   const { identity } = useIdentity();
-  const { state, enable, disable } = usePushNotifications(identity);
+  const { state, error, enable, disable } = usePushNotifications(identity);
 
   return (
     <div className="card-soft mt-4 rounded-2xl p-4">
@@ -39,7 +40,7 @@ export function PushToggle() {
               ? "Zapnuto — pusinky, vzkazy i nové fotky přijdou i při zavřené appce."
               : "Zapni si upozornění na pusinky, vzkazy a nové fotky."}
           </p>
-          <button
+          <Button
             type="button"
             disabled={state === "working" || !identity}
             onClick={() => (state === "on" ? disable() : enable())}
@@ -57,9 +58,10 @@ export function PushToggle() {
               <Bell className="h-4 w-4" />
             )}
             {state === "on" ? "Vypnout upozornění" : "Zapnout upozornění"}
-          </button>
+          </Button>
         </>
       )}
+      {error && <p role="alert" className="mt-2 text-xs text-destructive">{error}</p>}
     </div>
   );
 }

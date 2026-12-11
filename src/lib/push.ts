@@ -76,6 +76,7 @@ async function getRegistration() {
 
 export function usePushNotifications(me: PartnerId | null) {
   const [state, setState] = useState<PushState>("off");
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -100,15 +101,25 @@ export function usePushNotifications(me: PartnerId | null) {
       try {
         const reg = await navigator.serviceWorker.getRegistration("/");
         const sub = await reg?.pushManager.getSubscription();
+        if (sub && me && active) {
+          const { data: { user }, error: userError } = await supabase.auth.getUser();
+          if (userError || !user) throw new Error("Přihlášení není dostupné");
+          if (!active) return;
+          const { error: saveError } = await supabase.from("push_subscriptions").upsert({
+            endpoint: sub.endpoint, partner: me, p256dh: toKey(sub, "p256dh"),
+            auth: toKey(sub, "auth"), user_id: user.id,
+          });
+          if (saveError) throw saveError;
+        }
         if (active) setState(sub ? "on" : "off");
       } catch {
-        if (active) setState("off");
+        if (active) { setState("off"); setError("Upozornění se nepodařilo propojit s tímto telefonem. Zkus je znovu zapnout."); }
       }
     })();
     return () => {
       active = false;
     };
-  }, []);
+  }, [me]);
 
   const enable = useCallback(async () => {
     if (!me) return;
@@ -126,6 +137,7 @@ export function usePushNotifications(me: PartnerId | null) {
     }
 
     setState("working");
+    setError(null);
     try {
       const permission =
         Notification.permission === "granted"
@@ -170,23 +182,29 @@ export function usePushNotifications(me: PartnerId | null) {
       setState("on");
     } catch (e) {
       console.error("Push enable failed", e);
+      setError("Upozornění se nepodařilo zapnout. Zkontroluj připojení a zkus to znovu.");
       setState("off");
     }
   }, [me]);
 
   const disable = useCallback(async () => {
     setState("working");
+    setError(null);
     try {
       const reg = await navigator.serviceWorker.getRegistration("/");
       const sub = await reg?.pushManager.getSubscription();
       if (sub) {
-        await supabase.from("push_subscriptions").delete().eq("endpoint", sub.endpoint);
-        await sub.unsubscribe();
+        const { error: deleteError } = await supabase.from("push_subscriptions").delete().eq("endpoint", sub.endpoint);
+        if (deleteError) throw deleteError;
+        const unsubscribed = await sub.unsubscribe();
+        if (!unsubscribed) throw new Error("Upozornění zůstávají zapnutá");
       }
+      setState("off");
     } catch (e) {
       console.error("Push disable failed", e);
+      setError("Upozornění se nepodařilo vypnout. Zkus to znovu.");
+      setState("on");
     }
-    setState("off");
   }, []);
 
   // Silently re-subscribe when the stored subscription uses an outdated key.
@@ -209,7 +227,7 @@ export function usePushNotifications(me: PartnerId | null) {
     };
   }, [me, state, enable]);
 
-  return { state, enable, disable };
+  return { state, error, enable, disable };
 }
 
 /** Fire-and-forget push to the other phone. */
