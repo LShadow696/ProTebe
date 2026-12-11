@@ -91,6 +91,7 @@ function ProTebe() {
 }
 
 function App() {
+  const [homeLayout] = useHomeLayout();
   const queryClient = useQueryClient();
   const { identity, ready, choose, locked } = useIdentity();
   const [tab, setTab] = useState<TabId>("home");
@@ -134,7 +135,6 @@ function App() {
 
   const settings = settingsQuery.data;
   const settingsFailed = settingsQuery.isError && !settings;
-  const [homeLayout] = useHomeLayout();
   const relevantQueries = tab === "chat" ? [messagesQuery] : tab === "moments" ? [momentsQuery] : tab === "wishes" ? [wishesQuery] : tab === "us" ? [settingsQuery, kissesQuery, messagesQuery, momentsQuery] : [settingsQuery, momentsQuery, kissesQuery, moodsQuery];
   const failedQueries = relevantQueries.filter((query) => query.isError);
 
