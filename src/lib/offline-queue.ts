@@ -132,8 +132,12 @@ async function executeOperation(operation: OfflineOperation) {
     const { error } = await query;
     if (error) throw error;
   } else {
-    const { error } = await table.delete().match((operation.match ?? {}) as never);
+    const { data, error } = await table.delete().match((operation.match ?? {}) as never).select();
     if (error) throw error;
+    // Row-level security can silently delete nothing; never wipe a file whose row still exists.
+    if (operation.removeStorage && (!data || data.length === 0)) {
+      throw Object.assign(new Error("Nothing deleted (not the author)"), { code: "42501" });
+    }
   }
   if (operation.removeStorage) {
     const { error } = await supabase.storage.from(BUCKET).remove([operation.removeStorage]);

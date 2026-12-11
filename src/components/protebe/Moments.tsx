@@ -249,6 +249,7 @@ export function Moments({
             author={partners[activeMoment.author].name}
             onClose={() => setOpen(null)}
             onToggleFavorite={() => toggleFavorite(activeMoment)}
+            canDelete={activeMoment.author === me}
             onDelete={() => remove(activeMoment)}
              onSaveCaption={(caption) => saveCaption(activeMoment, caption)}
              onSaveDetails={(caption, location) => saveDetails(activeMoment, caption, location)}
@@ -265,6 +266,7 @@ function Fullscreen({
   author,
   onClose,
   onToggleFavorite,
+  canDelete,
   onDelete,
   onSaveCaption,
   onSaveDetails,
@@ -274,6 +276,7 @@ function Fullscreen({
   author: string;
   onClose: () => void;
   onToggleFavorite: () => void;
+  canDelete: boolean;
   onDelete: () => void;
   onSaveCaption: (caption: string) => void;
   onSaveDetails: (caption: string, location: string) => void;
@@ -384,14 +387,14 @@ function Fullscreen({
             <Heart className={`h-4 w-4 ${moment.favorite ? "fill-primary text-primary" : ""}`} />
             {moment.favorite ? "Oblíbená" : "Do oblíbených"}
           </button>
-          <button
+          {canDelete && <button
             type="button"
             onClick={() => (confirm ? onDelete() : setConfirm(true))}
             className="flex items-center justify-center gap-2 rounded-2xl border border-destructive/50 px-4 py-3 text-sm text-destructive active:scale-95"
           >
             <Trash2 className="h-4 w-4" />
             {confirm ? "Opravdu smazat?" : "Smazat"}
-          </button>
+          </button>}
         </div>
       </div>
     </motion.div>
