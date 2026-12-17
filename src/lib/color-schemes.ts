@@ -1,13 +1,14 @@
 export type Appearance = "system" | "light" | "dark";
-export type ColorScheme = "love" | "dark" | "ambient" | "easy" | "submissive";
+export type ColorScheme = "love" | "dark" | "ambient" | "easy" | "submissive" | "dominant";
 
 /** Colour schemes a phone can pick. `alwaysDark` schemes have no light variant. */
 export const COLOR_SCHEMES: ReadonlyArray<{ id: ColorScheme; label: string; hint: string; alwaysDark: boolean; bar: { light: string; dark: string } }> = [
   { id: "ambient", label: "Ambient", hint: "Jemné přelivy", alwaysDark: false, bar: { light: "#FAFAFC", dark: "#101315" } },
-  { id: "love", label: "Love", hint: "Růžová a červená", alwaysDark: false, bar: { light: "#FDF7F8", dark: "#1A0E11" } },
-  { id: "easy", label: "Easy", hint: "Klidné a tlumené", alwaysDark: false, bar: { light: "#F8F6EF", dark: "#1B1F1C" } },
+  { id: "love", label: "Love", hint: "Růžová, červená", alwaysDark: false, bar: { light: "#FDF7F8", dark: "#1A0E11" } },
+  { id: "easy", label: "Easy", hint: "Klidné, tlumené", alwaysDark: false, bar: { light: "#F8F6EF", dark: "#1B1F1C" } },
   { id: "dark", label: "Dark", hint: "Hluboká černá", alwaysDark: true, bar: { light: "#050505", dark: "#050505" } },
   { id: "submissive", label: "Submissive", hint: "Černá a vínová", alwaysDark: true, bar: { light: "#0D0508", dark: "#0D0508" } },
+  { id: "dominant", label: "Dominant", hint: "Černá a zlatá", alwaysDark: true, bar: { light: "#0A0907", dark: "#0A0907" } },
 ];
 export const DEFAULT_SCHEME: ColorScheme = "ambient";
 

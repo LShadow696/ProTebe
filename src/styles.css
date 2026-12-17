@@ -260,13 +260,65 @@
   --heart-deep: oklch(0.36 0.15 350);
 }
 
-/* Preview tiles in the colour scheme picker. */
-.scheme-swatch-check { color: oklch(0.99 0 0); filter: drop-shadow(0 1px 2px oklch(0 0 0 / 60%)); }
-.scheme-swatch[data-swatch="ambient"] { background: linear-gradient(135deg, oklch(0.9 0.07 65), oklch(0.6 0.12 300) 55%, oklch(0.3 0.05 200)); }
-.scheme-swatch[data-swatch="love"] { background: linear-gradient(135deg, oklch(0.85 0.1 10), oklch(0.6 0.21 8) 55%, oklch(0.36 0.14 340)); }
-.scheme-swatch[data-swatch="easy"] { background: linear-gradient(135deg, oklch(0.95 0.025 95), oklch(0.8 0.05 140) 55%, oklch(0.62 0.08 20)); }
-.scheme-swatch[data-swatch="dark"] { background: linear-gradient(135deg, oklch(0.24 0.005 240), oklch(0.05 0 0) 60%); }
-.scheme-swatch[data-swatch="submissive"] { background: linear-gradient(135deg, oklch(0.5 0.2 20), oklch(0.22 0.09 350) 55%, oklch(0.07 0.01 350)); }
+/* Dominant: black with a commanding gold accent. */
+:root[data-scheme="dominant"] {
+  --background: oklch(0.11 0.006 80);
+  --card: oklch(0.18 0.01 80 / 94%);
+  --popover: oklch(0.17 0.009 80);
+  --secondary: oklch(0.23 0.014 80);
+  --muted: oklch(0.2 0.01 80);
+  --muted-foreground: oklch(0.74 0.02 85);
+  --primary: oklch(0.8 0.13 80);
+  --primary-foreground: oklch(0.17 0.02 80);
+  --accent: oklch(0.8 0.13 80);
+  --accent-foreground: oklch(0.17 0.02 80);
+  --gold: oklch(0.82 0.12 85);
+  --ring: oklch(0.8 0.13 80 / 70%);
+  --border: oklch(0.9 0.06 85 / 14%);
+  --glass-bg: oklch(0.15 0.008 80 / 84%);
+  --ambient-start: oklch(0.06 0.003 80);
+  --ambient-middle: oklch(0.17 0.03 75);
+  --ambient-end: oklch(0.14 0.02 40);
+  --ambient-finish: oklch(0.08 0.004 80);
+  --heart-light: oklch(0.9 0.08 85);
+  --heart-main: oklch(0.72 0.15 60);
+  --heart-deep: oklch(0.42 0.12 35);
+}
+
+/* Miniature previews in the colour scheme picker: backdrop, a card and the accent. */
+.scheme-preview {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  height: 4.25rem;
+  width: 100%;
+  border-radius: 0.75rem;
+  background: var(--pv-bg);
+  box-shadow: inset 0 0 0 1px oklch(1 0 0 / 10%), inset 0 1px 0 oklch(1 0 0 / 18%);
+}
+.scheme-preview-card {
+  position: absolute;
+  inset: auto 0.5rem 0.5rem 0.5rem;
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.4rem;
+  border-radius: 0.5rem;
+  background: var(--pv-card);
+  box-shadow: 0 4px 10px oklch(0 0 0 / 18%);
+}
+.scheme-preview-line { height: 0.25rem; width: 55%; border-radius: 1rem; background: var(--pv-ink); opacity: 0.55; }
+.scheme-preview-bar { height: 0.3rem; width: 85%; border-radius: 1rem; background: var(--pv-accent); }
+.scheme-preview-icon { position: absolute; top: 0.45rem; left: 0.5rem; width: 1rem; height: 1rem; color: var(--pv-accent); filter: drop-shadow(0 1px 2px oklch(0 0 0 / 25%)); }
+.scheme-preview[data-swatch="ambient"] { --pv-bg: linear-gradient(135deg, oklch(0.97 0.03 65), oklch(0.8 0.08 300) 60%, oklch(0.42 0.07 220)); --pv-card: oklch(1 0 0 / 88%); --pv-ink: oklch(0.3 0.02 270); --pv-accent: oklch(0.6 0.19 8); }
+.scheme-preview[data-swatch="love"] { --pv-bg: linear-gradient(135deg, oklch(0.95 0.045 10), oklch(0.74 0.15 5) 60%, oklch(0.45 0.16 345)); --pv-card: oklch(1 0 0 / 88%); --pv-ink: oklch(0.3 0.04 5); --pv-accent: oklch(0.56 0.22 8); }
+.scheme-preview[data-swatch="easy"] { --pv-bg: linear-gradient(135deg, oklch(0.97 0.012 95), oklch(0.88 0.04 135) 60%, oklch(0.8 0.05 75)); --pv-card: oklch(0.995 0.004 95 / 90%); --pv-ink: oklch(0.35 0.015 120); --pv-accent: oklch(0.56 0.11 20); }
+.scheme-preview[data-swatch="dark"] { --pv-bg: linear-gradient(135deg, oklch(0.2 0.006 250), oklch(0.05 0 0) 65%); --pv-card: oklch(0.2 0.004 240 / 95%); --pv-ink: oklch(0.92 0 0); --pv-accent: oklch(0.73 0.16 8); }
+.scheme-preview[data-swatch="submissive"] { --pv-bg: linear-gradient(135deg, oklch(0.36 0.14 355), oklch(0.18 0.07 320) 55%, oklch(0.07 0.01 350)); --pv-card: oklch(0.2 0.04 350 / 95%); --pv-ink: oklch(0.92 0.02 350); --pv-accent: oklch(0.62 0.21 20); }
+.scheme-preview[data-swatch="dominant"] { --pv-bg: linear-gradient(135deg, oklch(0.32 0.06 75), oklch(0.13 0.012 80) 55%, oklch(0.06 0.003 80)); --pv-card: oklch(0.2 0.012 80 / 95%); --pv-ink: oklch(0.93 0.02 85); --pv-accent: oklch(0.8 0.13 80); }
+.scheme-tile { transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease; }
+.scheme-tile:active { transform: scale(0.97); }
+.scheme-tile[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--primary), 0 8px 20px var(--surface-shadow); }
+@media (prefers-reduced-motion: reduce) { .scheme-tile { transition: none; } .scheme-tile:active { transform: none; } }
 
 /* Stav dne — tints the whole app */
 [data-mood="love"] { --primary: oklch(0.68 0.22 5); --ring: oklch(0.7 0.22 5 / 72%); --glow-a: oklch(0.68 0.24 5 / 30%); --glow-b: oklch(0.6 0.2 340 / 22%); }
