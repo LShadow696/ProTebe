@@ -26,3 +26,4 @@
 - Durable offline writes use IndexedDB through saveOrQueue; TanStack mutations use networkMode `always` so queueing runs while offline.
 - Home section order/visibility is phone-local (localStorage via src/lib/home-layout.ts); hiding never removes a feature.
 - Notification destinations pass safeNotificationPath on the server and a same-origin check in push-sw.js; pushes never open outside sites.
+- New date planning calls use the AI Gateway SDK in server-only helpers behind authenticated couple membership checks; stream to completion and validate structured results, because AI must not bypass access or budget/time constraints.

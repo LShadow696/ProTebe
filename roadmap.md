@@ -1,5 +1,10 @@
 # Roadmap
 
+## OpenAI date planner
+- [x] Add authenticated OpenAI suggestions from explicit budget, time and interests; real generation verified in the preview.
+- [x] Let the user choose and edit a suggestion in the existing Plans form; explicit saving and cancellation verified with simulated writes.
+- [x] Check input limits, signed-out rejection, generation failures and saving without changing real shared data; 55 tests passed, desktop/mobile browser scenarios passed with simulated writes.
+
 ## Aktuální vylepšení
 - [x] Společná alba: vytváření, přejmenování, zařazení fotek, zapojení do synchronizace a offline fronty; ověřeno ve dvou oknech se simulovanými daty bez změny skutečných fotek.
 - [x] Chat a fotky: opakování neúspěšného načtení, zvětšený náhled fotky, zachování pozice při čtení starších zpráv a tlačítko pro nové zprávy; ověřeno mobilním scénářem simulovaného výpadku.

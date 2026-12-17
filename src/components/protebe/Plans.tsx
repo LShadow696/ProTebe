@@ -6,6 +6,8 @@ import { formatWhen, toLocalInput, usePlanItems, usePlans, useTableWrite } from 
 import { canEdit, isVisibleTo, type Visibility } from "@/lib/together-rules";
 import { audio } from "@/lib/sound";
 import { VisibilityPicker, revealIso, visibilityBadge } from "./VisibilityPicker";
+import { DateIdeaPlanner } from "./DateIdeaPlanner";
+import { dateIdeaDraft } from "@/lib/date-idea-rules";
 
 const KIND_LABEL = { wish: "Přání", promise: "Slib", dice: "Kostky", note: "Poznámka" } as const;
 
@@ -61,13 +63,20 @@ export function Plans({ me, partners }: { me: PartnerId; partners: Record<Partne
         <p className="editorial-label">Společné chvíle</p>
         <h2 id="plans-title" className="mt-1 font-serif text-2xl">Naše plány</h2>
       </div>
+      <DateIdeaPlanner onChoose={(idea) => {
+        if ((title.trim() || notes.trim()) && !window.confirm("Nahradit rozepsaný název a popis plánu tímto nápadem?")) return false;
+        const draft = dateIdeaDraft(idea);
+        setTitle(draft.title); setNotes(draft.notes);
+        document.getElementById("plan-title")?.focus();
+        return true;
+      }} />
       <div className="card-soft space-y-3 rounded-2xl p-4">
         <label htmlFor="plan-title" className="text-xs font-medium text-muted-foreground">Co plánujete?</label>
         <input id="plan-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Třeba večer jen pro nás" className="h-12 w-full rounded-xl border border-input bg-background/35 px-4 text-base outline-none focus:ring-2 focus:ring-ring" />
         <label htmlFor="plan-when" className="block text-xs font-medium text-muted-foreground">Kdy
           <input id="plan-when" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} className="mt-1 h-12 w-full rounded-xl border border-input bg-background/35 px-4 text-base text-foreground" />
         </label>
-        <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Popis (nepovinné)" aria-label="Popis plánu" className="h-12 w-full rounded-xl border border-input bg-background/35 px-4 text-base outline-none focus:ring-2 focus:ring-ring" />
+        <textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Popis (nepovinné)" aria-label="Popis plánu" className="min-h-20 w-full rounded-xl border border-input bg-background/35 px-4 py-3 text-base outline-none focus:ring-2 focus:ring-ring" />
         <VisibilityPicker idPrefix="plan" value={visibility} revealAt={revealAt} onChange={(v, r) => { setVisibility(v); setRevealAt(r); }} />
         <p className="text-[11px] text-muted-foreground">Připomínka přijde den předem, hodinu předem a při začátku.</p>
         {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
