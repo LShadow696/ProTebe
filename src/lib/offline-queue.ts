@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { BUCKET, OTHER, type PartnerId } from "@/lib/couple";
+import { BUCKET, type PartnerId } from "@/lib/couple";
+import { pushRequestForWrite } from "@/lib/push-request";
 import { sendPush } from "@/lib/push.functions";
 import { isRetryableWriteError, orderedOperations } from "@/lib/offline-rules";
 
@@ -145,9 +146,11 @@ async function executeOperation(operation: OfflineOperation) {
   }
 }
 
-function deliverNotice(notice: OfflineNotice | undefined, notificationId: string) {
-  if (!notice) return;
-  void sendPush({ data: { to: OTHER[notice.me], title: notice.title, body: notice.body, tag: notice.tag, url: "/", notificationId } })
+function deliverNotice(operation: OfflineOperation) {
+  if (!operation.notice) return;
+  const data = pushRequestForWrite(operation, operation.notice.me);
+  if (!data) return;
+  void sendPush({ data })
     .catch(() => undefined);
 }
 
@@ -161,7 +164,7 @@ export async function saveOrQueue(input: OfflineOperationInput): Promise<{ queue
   }
   try {
     await executeOperation(operation);
-    deliverNotice(operation.notice, operation.id);
+    deliverNotice(operation);
     return { queued: false };
   } catch (error) {
     if (!isRetryableWriteError(error)) throw error;
@@ -183,7 +186,7 @@ export async function flushOfflineQueue(): Promise<void> {
       try {
         await executeOperation(operation);
         await deleteOperation(operation.id);
-        deliverNotice(operation.notice, operation.id);
+        deliverNotice(operation);
         sent += 1;
         emit({ pending: Math.max(0, state.pending - 1) });
       } catch (error) {

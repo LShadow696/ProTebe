@@ -47,9 +47,11 @@ export const Route = createFileRoute("/api/public/cron/event-reminders")({
         if (!credentials) return Response.json({ error: "push-not-configured" }, { status: 500 });
         const { deliverWebPush } = await import("@/lib/push-delivery.server");
         const { shouldNotify } = await import("@/lib/together-rules");
-        const [{ data: subs }, { data: prefs }] = await Promise.all([
-          supabaseAdmin.from("push_subscriptions").select("endpoint, p256dh, auth, partner, discreet"),
+        const { subscriptionMatchesMember } = await import("@/lib/push-request");
+        const [{ data: subs }, { data: prefs }, { data: members }] = await Promise.all([
+          supabaseAdmin.from("push_subscriptions").select("endpoint, p256dh, auth, partner, discreet, user_id"),
           supabaseAdmin.from("notification_prefs").select("partner, category, enabled"),
+          supabaseAdmin.from("couple_members").select("user_id,partner"),
         ]);
         let sent = 0;
 
@@ -66,6 +68,7 @@ export const Route = createFileRoute("/api/public/cron/event-reminders")({
           const description = notes ? ` · ${notes.slice(0, 140)}${notes.length > 140 ? "…" : ""}` : "";
           let eventSent = 0;
           for (const sub of subs ?? []) {
+            if (!subscriptionMatchesMember(sub, members ?? [])) continue;
             const partner = sub.partner === "michaela" ? "michaela" : "frantisek";
             if (!shouldNotify((prefs ?? []).filter((pref) => pref.partner === partner), "plans")) continue;
             try {
@@ -110,9 +113,11 @@ async function sendPlanReminders(admin: Admin, now: number): Promise<number> {
   const credentials = getVapidCredentials();
   if (!credentials) return 0;
   const { deliverWebPush } = await import("@/lib/push-delivery.server");
-  const [{ data: subs }, { data: prefs }] = await Promise.all([
-    admin.from("push_subscriptions").select("endpoint, p256dh, auth, partner, discreet"),
+  const { subscriptionMatchesMember } = await import("@/lib/push-request");
+  const [{ data: subs }, { data: prefs }, { data: members }] = await Promise.all([
+    admin.from("push_subscriptions").select("endpoint, p256dh, auth, partner, discreet, user_id"),
     admin.from("notification_prefs").select("partner, category, enabled"),
+    admin.from("couple_members").select("user_id,partner"),
   ]);
   let sent = 0;
 
@@ -125,6 +130,7 @@ async function sendPlanReminders(admin: Admin, now: number): Promise<number> {
     const body = `${when}${plan.notes ? ` · ${plan.notes.slice(0, 120)}` : ""}`;
     let planSent = 0;
     for (const sub of subs ?? []) {
+      if (!subscriptionMatchesMember(sub, members ?? [])) continue;
       const partner = sub.partner === "michaela" ? "michaela" : "frantisek";
       if (!isVisibleTo(plan, partner, now)) continue;
       if (!shouldNotify((prefs ?? []).filter((pref) => pref.partner === partner), "plans")) continue;

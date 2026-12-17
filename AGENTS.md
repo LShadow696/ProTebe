@@ -27,3 +27,4 @@
 - Home section order/visibility is phone-local (localStorage via src/lib/home-layout.ts); hiding never removes a feature.
 - Notification destinations pass safeNotificationPath on the server and a same-origin check in push-sw.js; pushes never open outside sites.
 - New date planning calls use the AI Gateway SDK in server-only helpers behind authenticated couple membership checks; stream to completion and validate structured results, because AI must not bypass access or budget/time constraints.
+- Push requests reference stored actions or validated dice choices, never caller-supplied notification text; delivery and reminders require active member-owned subscriptions matching the selected partner, while legacy shared accounts retain phone selection.

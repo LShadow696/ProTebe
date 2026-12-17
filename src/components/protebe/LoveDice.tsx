@@ -8,16 +8,7 @@ import { audio } from "@/lib/sound";
 import { supabase } from "@/integrations/supabase/client";
 import { pushToPartner } from "@/lib/push";
 import type { PartnerId, PartnerInfo } from "@/lib/couple";
-
-type ListKey = "actions" | "places" | "positions" | "moods";
-type Lists = Record<ListKey, string[]>;
-
-const DEFAULTS: Lists = {
-  actions: ["Polib", "Olízni", "Pomasíruj", "Pohlaď", "Kousni jemně", "Fouknu na", "Lechtej", "Políbej pomalu"],
-  places: ["krk", "ústa", "ucho", "záda", "zadeček", "stehna", "bříško", "prsa", "ruce", "kde chceš ty"],
-  positions: ["Zezadu", "Ona nahoře", "On nahoře", "Na lžičky", "Vsedě v objetí", "Ve stoje", "Na boku", "Překvapení – vyber ty"],
-  moods: ["pomalu", "s očima zavřenýma", "na 1 minutu", "bez rukou", "šeptem", "ve tmě", "s pusinkou navíc"],
-};
+import { DEFAULT_DICE_LISTS as DEFAULTS, type DiceListKey as ListKey, type DiceLists as Lists } from "@/lib/dice-rules";
 
 const LIST_LABELS: Record<ListKey, string> = {
   actions: "Co dělat (doteky)",
@@ -188,11 +179,7 @@ export function LoveDice({ me, partners }: { me: PartnerId; partners: Record<Par
       setRolling(false);
       audio.haptic("success");
       audio.playChime();
-      const text =
-        mode === "touch"
-          ? `${rolled[0]}: ${rolled[1]} · ${rolled[2]} · ${rolled[3]}`
-          : rolled.join(" · ");
-      pushToPartner(me, `🎲 Kostky lásky — hodil/a ${partners[me].name}`, text, "dice");
+      pushToPartner(me, { kind: "dice", actor: me, mode, who, values: mode === "touch" ? rolled.slice(1) : rolled });
     }, reduce ? 150 : 1100);
   };
 

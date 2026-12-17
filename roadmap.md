@@ -1,5 +1,10 @@
 # Roadmap
 
+## Vybrané bezpečnostní opravy
+- [ ] Obnova soukromých dat pouze po novém ověření členství — čeká na souhlas s omezením otevírání offline.
+- [x] Upozornění sestavovat z ověřených akcí a přiřadit pouze správným telefonům; ověřeno odmítnutí podvrženého textu a zachování chatu se simulovanými zápisy.
+- [x] Ověření členství omezit na vlastní přihlášený účet; skutečné přihlášené volání potvrdilo skrytí jiného člena a všech 62 testů prošlo.
+
 ## OpenAI date planner
 - [x] Add authenticated OpenAI suggestions from explicit budget, time and interests; real generation verified in the preview.
 - [x] Let the user choose and edit a suggestion in the existing Plans form; explicit saving and cancellation verified with simulated writes.

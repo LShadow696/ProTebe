@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { sendPush } from "@/lib/push.functions";
-import { OTHER, type PartnerId } from "@/lib/couple";
+import { type PartnerId } from "@/lib/couple";
+import type { PushRequest } from "@/lib/push-request";
 
 /** Fallback public VAPID key (must match the server key). */
 export const VAPID_PUBLIC_KEY =
@@ -267,18 +268,16 @@ export function usePushNotifications(me: PartnerId | null) {
 /** Fire-and-forget push to the other phone. */
 export function pushToPartner(
   me: PartnerId,
-  title: string,
-  body: string,
-  tag?: string,
+  event: Extract<PushRequest, { kind: "thinking" | "dice" }>,
 ) {
   void sendPush({
-    data: { to: OTHER[me], title, body, tag, url: "/" },
+    data: { ...event, actor: me },
   })
     .then((result) => {
       try {
         window.localStorage.setItem(
           "protebe-last-push",
-          JSON.stringify({ at: new Date().toISOString(), sent: result.sent, title }),
+          JSON.stringify({ at: new Date().toISOString(), sent: result.sent, title: event.kind === "dice" ? "Kostky lásky" : "Srdíčko" }),
         );
       } catch { /* ignore */ }
     })

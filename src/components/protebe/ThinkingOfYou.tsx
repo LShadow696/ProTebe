@@ -90,7 +90,7 @@ export function ThinkingOfYou({
     if (!meetSent.current) {
       sendKiss.mutate({ me, kind: "think" }, {
         onSuccess: () =>
-          pushToPartner(me, `${partners[me].name} na tebe právě myslí ❤️`, "Otevři appku a podrž srdíčko taky", "kiss"),
+          pushToPartner(me, { kind: "thinking", actor: me }),
       });
     }
   };

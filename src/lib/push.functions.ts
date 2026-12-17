@@ -1,37 +1,16 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { safeNotificationPath } from "@/lib/together-rules";
-
-export interface SendPushInput {
-  to: "frantisek" | "michaela";
-  title: string;
-  body: string;
-  tag?: string | undefined;
-  url?: string | undefined;
-  notificationId?: string | undefined;
-}
+import { pushRequestSchema } from "@/lib/push-request";
 
 export const sendPush = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: SendPushInput) => {
-    if (input.to !== "frantisek" && input.to !== "michaela") {
-      throw new Error("Neznámý příjemce");
-    }
-    return {
-      to: input.to,
-      title: String(input.title).slice(0, 80),
-      body: String(input.body).slice(0, 200),
-      tag: input.tag ? String(input.tag).slice(0, 40) : undefined,
-      url: safeNotificationPath(input.url === undefined ? undefined : String(input.url)),
-      notificationId: input.notificationId ? String(input.notificationId).slice(0, 100) : undefined,
-    } satisfies SendPushInput;
-  })
+  .inputValidator((input: unknown) => pushRequestSchema.parse(input))
   .handler(async ({ data, context }) => {
-    const { data: isMember, error: memberError } = await context.supabase.rpc("is_couple_member", {
-      _user_id: context.userId,
-    });
-    if (memberError) throw memberError;
-    if (!isMember) throw new Error("Nemáš oprávnění posílat upozornění");
+    const { data: membership, error: memberError } = await context.supabase.from("couple_members").select("partner").eq("user_id", context.userId).maybeSingle();
+    if (memberError || !membership || (membership.partner !== null && membership.partner !== data.actor)) throw new Error("Nemáš oprávnění posílat upozornění");
+    const to = data.actor === "frantisek" ? "michaela" : "frantisek";
+    const { resolvePushContent } = await import("@/lib/push-content.server");
+    const content = await resolvePushContent(context.supabase, data);
 
     const { getVapidCredentials } = await import("@/lib/vapid.server");
     const credentials = getVapidCredentials();
@@ -42,15 +21,19 @@ export const sendPush = createServerFn({ method: "POST" })
     const { data: prefs } = await supabaseAdmin
       .from("notification_prefs")
       .select("category, enabled")
-      .eq("partner", data.to);
-    if (!shouldNotify(prefs ?? [], categoryFromTag(data.tag))) {
+      .eq("partner", to);
+    if (!shouldNotify(prefs ?? [], categoryFromTag(content.tag))) {
       return { sent: 0, skipped: "muted" as const };
     }
 
+    const { data: members, error: membersError } = await supabaseAdmin.from("couple_members").select("user_id").or(`partner.eq.${to},partner.is.null`);
+    if (membersError) throw new Error("Příjemce upozornění nelze ověřit.");
+    if (!members?.length) return { sent: 0 };
     const { data: rows, error } = await supabaseAdmin
       .from("push_subscriptions")
       .select("endpoint, p256dh, auth, discreet")
-      .eq("partner", data.to);
+      .eq("partner", to)
+      .in("user_id", members.map((member) => member.user_id));
     if (error) throw error;
     if (!rows || rows.length === 0) return { sent: 0 };
 
@@ -60,11 +43,8 @@ export const sendPush = createServerFn({ method: "POST" })
     for (const row of rows) {
       try {
         const status = await deliverWebPush(supabaseAdmin, row, {
-          title: data.title,
-          body: data.body,
-          tag: data.tag ?? "protebe",
-          url: data.url ?? "/",
-          ...(data.notificationId ? { notificationId: data.notificationId } : {}),
+          ...content,
+          url: "/",
         }, credentials);
         if (status === "sent") sent += 1;
         else if (status === "failed") failed += 1;
