@@ -39,7 +39,7 @@ export function categoryFromTag(tag: string | undefined | null): NotifyCategory 
   if (t.startsWith("message") || t.startsWith("chat")) return "messages";
   if (t.startsWith("moment") || t.startsWith("photo")) return "moments";
   if (t.startsWith("kiss") || t.startsWith("heart") || t.startsWith("thinking")) return "kisses";
-  if (t.startsWith("wish") || t.startsWith("promise") || t.startsWith("goal")) return "wishes";
+  if (t.startsWith("wish") || t.startsWith("promise") || t.startsWith("goal") || t.startsWith("task")) return "wishes";
   if (t.startsWith("plan") || t.startsWith("event")) return "plans";
   if (t.startsWith("dice")) return "dice";
   if (t.startsWith("mood") || t.startsWith("daily") || t.startsWith("question")) return "daily";

@@ -29,6 +29,7 @@ export async function resolvePushContent(client: SupabaseClient<Database>, reque
     : request.table === "wishes" ? client.from("wishes").select("*").eq("id", id)
     : request.table === "promises" ? client.from("promises").select("*").eq("id", id)
     : request.table === "plans" ? client.from("plans").select("*").eq("id", id)
+    : request.table === "partner_tasks" ? client.from("partner_tasks").select("*").eq("id", id)
     : client.from("goals").select("*").eq("id", id);
   const { data: row, error } = await query.maybeSingle();
   if (error || !row) throw new Error("Uložená akce pro upozornění není dostupná.");

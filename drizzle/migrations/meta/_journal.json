@@ -134,6 +134,13 @@
       "when": 1797482747157,
       "tag": "0018_partner_confirmed_goal_steps",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797484022231,
+      "tag": "0019_create_partner_tasks",
+      "breakpoints": true
     }
   ]
 }

@@ -258,6 +258,7 @@ const TABLES = [
   "plan_items",
   "notification_prefs",
   "goals",
+  "partner_tasks",
   "albums",
 ] as const;
 

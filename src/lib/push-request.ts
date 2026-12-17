@@ -2,7 +2,7 @@ import { z } from "zod";
 import { isVisibleTo, type Partner } from "./together-rules";
 
 const partner = z.enum(["frantisek", "michaela"]);
-export const pushTable = z.enum(["messages", "moments", "kisses", "wishes", "promises", "plans", "goals", "moods", "daily_answers"]);
+export const pushTable = z.enum(["messages", "moments", "kisses", "wishes", "promises", "plans", "goals", "partner_tasks", "moods", "daily_answers"]);
 export const pushRequestSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("record"), actor: partner, table: pushTable, id: z.string().uuid().optional(), day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }).strict().refine((v) => v.table === "moods" || (v.table === "daily_answers" ? !!v.day : !!v.id)),
   z.object({ kind: z.literal("thinking"), actor: partner }).strict(),
@@ -23,7 +23,8 @@ export const noticeRowSchema = z.object({
 export function recordPushContent(table: z.infer<typeof pushTable>, row: z.infer<typeof noticeRowSchema>, actor: Partner, name: string) {
   const recipient: Partner = actor === "frantisek" ? "michaela" : "frantisek";
   const author = row.author ?? row.partner;
-  const sharedChange = (table === "promises" && row.status === "claimed" && author === recipient) || (table === "goals" && (!!row.done_at || row.pending_by === actor));
+  const sharedChange = (table === "promises" && row.status === "claimed" && author === recipient) || (table === "goals" && (!!row.done_at || row.pending_by === actor))
+    || (table === "partner_tasks" && author === recipient && row.status !== "offered");
   if (!author || (author !== actor && !sharedChange) || !isVisibleTo({ author, visibility: row.visibility ?? "shared", reveal_at: row.reveal_at ?? null }, recipient)) {
     throw new Error("Upozornění není dostupné pro příjemce.");
   }
@@ -35,6 +36,7 @@ export function recordPushContent(table: z.infer<typeof pushTable>, row: z.infer
     promises: { title: row.status === "done" ? "✅ Slib splněn" : row.status === "claimed" ? `🎁 ${name} uplatňuje slib` : `🎁 ${name} ti něco slíbil/a`, body: row.title ?? "Společný slib", tag: "promise" },
     plans: { title: `📅 Nový plán: ${row.title ?? "Společná chvíle"}`, body: row.starts_at ? new Date(row.starts_at).toLocaleString("cs-CZ", { timeZone: "Europe/Prague" }) : "Otevři naše plány", tag: "plan" },
     goals: { title: row.done_at ? "🎉 Cíl splněn!" : row.pending_by === actor ? `🎯 ${name} hlásí krok k cíli – potvrď ho` : `🎯 ${name} přidal/a společný cíl`, body: row.title ?? "Společný cíl", tag: "goal" },
+    partner_tasks: { title: row.status === "accepted" ? `✅ ${name} přijal/a úkol` : row.status === "declined" ? `${name} úkol odmítl/a` : row.status === "done" ? `🎉 ${name} splnil/a úkol` : `🗝️ ${name} ti zadal/a úkol`, body: row.title ?? "Partnerský úkol", tag: "task" },
     moods: { title: `${name} aktualizoval/a svou náladu`, body: "Otevři aplikaci a dej vědět, jak se máš ty", tag: "mood" },
     daily_answers: { title: `${name} odpověděl/a na otázku dne 💭`, body: "Otevři otázku dne a přečti si odpověď", tag: "daily-question" },
   }[table];

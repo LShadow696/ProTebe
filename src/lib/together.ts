@@ -97,7 +97,7 @@ export function useNotificationPrefs(enabled = true) {
   });
 }
 
-type Table = "albums" | "goals" | "promises" | "plans" | "plan_items" | "notification_prefs";
+type Table = "albums" | "goals" | "partner_tasks" | "promises" | "plans" | "plan_items" | "notification_prefs";
 
 /** Generic insert / update / delete with list invalidation. */
 export function useTableWrite(table: Table) {
@@ -211,6 +211,30 @@ export function useGoals(enabled = true) {
       const { data, error } = await supabase.from("goals").select("*").order("created_at", { ascending: false });
       if (error) throw error;
       return (data ?? []) as unknown as Goal[];
+    },
+  });
+}
+
+export interface PartnerTask {
+  id: string;
+  title: string;
+  note: string | null;
+  due_date: string | null;
+  author: PartnerId;
+  status: import("@/lib/task-rules").TaskStatus;
+  responded_at: string | null;
+  done_at: string | null;
+  created_at: string;
+}
+
+export function usePartnerTasks(enabled = true) {
+  return useQuery({
+    queryKey: ["partner_tasks"],
+    enabled,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("partner_tasks").select("*").order("created_at", { ascending: false }).limit(200);
+      if (error) throw error;
+      return (data ?? []) as unknown as PartnerTask[];
     },
   });
 }

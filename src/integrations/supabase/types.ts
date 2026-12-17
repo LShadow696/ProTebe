@@ -376,6 +376,43 @@ export type Database = {
         }
         Relationships: []
       }
+      partner_tasks: {
+        Row: {
+          author: string
+          created_at: string
+          done_at: string | null
+          due_date: string | null
+          id: string
+          note: string | null
+          responded_at: string | null
+          status: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          author: string
+          created_at?: string
+          done_at?: string | null
+          due_date?: string | null
+          id?: string
+          note?: string | null
+          responded_at?: string | null
+          status?: string
+          title: string
+        }
+        Update: {
+          author?: string
+          created_at?: string
+          done_at?: string | null
+          due_date?: string | null
+          id?: string
+          note?: string | null
+          responded_at?: string | null
+          status?: string
+          title?: string
+        }
+        Relationships: []
+      }
       plan_items: {
         Row: {
           author: string

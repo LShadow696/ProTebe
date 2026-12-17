@@ -19,6 +19,9 @@ import { Promises } from "./Promises";
 import { Goals } from "./Goals";
 import { Plans } from "./Plans";
 import { SectionJump, type JumpSection } from "./SectionJump";
+import { PartnerTasks } from "./PartnerTasks";
+import { useAppearance } from "@/lib/appearance";
+import { taskUnlock } from "@/lib/task-rules";
 
 const WISH_SECTIONS: JumpSection[] = [
   { id: "wishes-title", label: "Přání" },
@@ -26,6 +29,7 @@ const WISH_SECTIONS: JumpSection[] = [
   { id: "promises-title", label: "Sliby" },
   { id: "plans-title", label: "Plány" },
 ];
+const WISH_SECTIONS_WITH_TASKS: JumpSection[] = [...WISH_SECTIONS, { id: "tasks-title", label: "Úkoly" }];
 
 export function Wishes({ me, partners, wishes, loading }: {
   me: PartnerId;
@@ -38,6 +42,7 @@ export function Wishes({ me, partners, wishes, loading }: {
   const [error, setError] = useState<string | null>(null);
   const [visibility, setVisibility] = useState<Visibility>("shared");
   const [revealAt, setRevealAt] = useState("");
+  const unlock = taskUnlock(useAppearance().scheme);
   const addWish = useAddWish();
   const toggleWish = useToggleWish();
   const deleteWish = useDeleteWish();
@@ -74,7 +79,7 @@ export function Wishes({ me, partners, wishes, loading }: {
 
   return (
     <section className="space-y-4" aria-labelledby="wishes-title">
-      <SectionJump sections={WISH_SECTIONS} label="Části záložky Přání" />
+      <SectionJump sections={unlock ? WISH_SECTIONS_WITH_TASKS : WISH_SECTIONS} label="Části záložky Přání" />
       <div>
         <p className="editorial-label">Jen pro nás dva</p>
         <h2 id="wishes-title" className="mt-1 font-serif text-3xl">Naše přání</h2>
@@ -153,6 +158,7 @@ export function Wishes({ me, partners, wishes, loading }: {
       <Goals me={me} partners={partners} />
       <Promises me={me} partners={partners} />
       <Plans me={me} partners={partners} />
+      {unlock && <PartnerTasks me={me} partners={partners} mode={unlock} />}
     </section>
   );
 }

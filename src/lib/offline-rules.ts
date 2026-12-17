@@ -24,5 +24,6 @@ export function offlineRow(table: string, row: Record<string, unknown>, id: stri
   if (table === "promises") return { status: "open", claimed_at: null, done_at: null, note: null, ...base };
   if (table === "plans") return { done: false, reminded_day_at: null, reminded_at: null, started_notified_at: null, ...base };
   if (table === "wishes") return { done: false, done_at: null, ...base };
+  if (table === "partner_tasks") return { status: "offered", note: null, due_date: null, responded_at: null, done_at: null, ...base };
   return base;
 }
