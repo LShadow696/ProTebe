@@ -97,7 +97,7 @@ export function useNotificationPrefs(enabled = true) {
   });
 }
 
-type Table = "goals" | "promises" | "plans" | "plan_items" | "notification_prefs";
+type Table = "albums" | "goals" | "promises" | "plans" | "plan_items" | "notification_prefs";
 
 /** Generic insert / update / delete with list invalidation. */
 export function useTableWrite(table: Table) {

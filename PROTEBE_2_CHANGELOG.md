@@ -1,4 +1,10 @@
 # Changelog
+## Alba a spolehlivost chatu – 17. 12. 2026
+- Společná alba v Momentech: vytváření a přejmenování, filtr všech fotek / bez alba / vybrané album, zařazení v detailu fotky a při nahrávání.
+- Zařazení není mazání; původní fotky a oprávnění jejich autora zůstávají zachované. Alba využívají stávající synchronizaci a trvalou offline frontu.
+- Po výpadku načítání lze fotku znovu načíst v detailu i v chatu místo nekonečného indikátoru.
+- Fotku ve vzkazu lze zvětšit v přístupném okně; Escape jej zavře a vrátí ovládání na původní tlačítko.
+- Nová zpráva neposune chat při čtení starších vzkazů; tlačítko nových zpráv vede na konec konverzace.
 ## F1 – 11. 12. 2026
 - Vlastní účty František a Michaela, výběr „Kdo jsi?" na přihlášení, přepínač držitele skryt u vlastního účtu.
 - Serverová pravidla: autor nových záznamů, mazání jen autorem, skrytá přání/sliby/plány.

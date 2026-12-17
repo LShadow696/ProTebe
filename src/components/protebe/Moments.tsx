@@ -1,6 +1,12 @@
 import { useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Camera, Heart, ImagePlus, Loader2, MapPin, Trash2, Wand2, X } from "lucide-react";
+import { Camera, FolderPlus, Heart, ImagePlus, Loader2, MapPin, Pencil, Trash2, Wand2, X } from "lucide-react";
+import { getRouteApi } from "@tanstack/react-router";
+import { useAlbums, type Album } from "@/lib/albums";
+import { albumTitle, photosInAlbum } from "@/lib/album-rules";
+import { useTableWrite } from "@/lib/together";
+import { Button } from "@/components/ui/button";
+import { PhotoLoadState } from "./PhotoLoadState";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { saveOrQueue } from "@/lib/offline-queue";
@@ -34,10 +40,20 @@ export function Moments({
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<Moment | null>(null);
   const [onlyFavorites, setOnlyFavorites] = useState(false);
+  const albumsQuery = useAlbums();
+  const albums = albumsQuery.data ?? [];
+  const route = getRouteApi("/");
+  const { album = "" } = route.useSearch();
+  const navigate = route.useNavigate();
+  const selectAlbum = (value: string) => { void navigate({ search: (previous) => {
+    const { album: _album, ...rest } = previous;
+    return value ? { ...rest, album: value } : rest;
+  }, replace: true, resetScroll: false }); };
 
-  const visible = onlyFavorites ? moments.filter((m) => m.favorite) : moments;
+  const visible = photosInAlbum(moments, album, onlyFavorites);
   const activeMoment = open ? moments.find((moment) => moment.id === open.id) ?? open : null;
-  const { data: urls } = useSignedUrls(moments.map((m) => m.storage_path));
+  const photoQuery = useSignedUrls(moments.map((m) => m.storage_path));
+  const urls = photoQuery.data;
 
   const upload = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
@@ -55,7 +71,7 @@ export function Moments({
         const result = await saveOrQueue({
           table: "moments",
           action: "insert",
-          row: { id, storage_path: path, author: me },
+          row: { id, storage_path: path, author: me, album_id: albums.some(a => a.id === album) ? album : null },
           upload: { path, blob, contentType: blob.type },
           notice: {
             me,
@@ -71,6 +87,7 @@ export function Moments({
           location: null,
           author: me,
           favorite: false,
+          album_id: albums.some(a => a.id === album) ? album : null,
           created_at: new Date().toISOString(),
         }, ...old]);
         uploaded += 1;
@@ -183,6 +200,9 @@ export function Moments({
       )}
       {error && <p className="text-center text-xs text-destructive">{error}</p>}
 
+      <PhotoAlbums me={me} albums={albums} moments={moments} selected={album} onSelect={selectAlbum} />
+      {albumsQuery.isError && <div role="alert" className="text-sm text-destructive">Alba se nepodařilo načíst. <button type="button" className="underline" onClick={() => void albumsQuery.refetch()}>Zkusit znovu</button></div>}
+
       <div className="flex items-center justify-between px-1">
         <p className="text-xs text-muted-foreground">
           {moments.length} {moments.length === 1 ? "moment" : "momentů"}
@@ -203,9 +223,9 @@ export function Moments({
       {visible.length === 0 ? (
         <div className="card-soft rounded-2xl p-8 text-center">
           <ImagePlus className="mx-auto h-8 w-8 text-muted-foreground" />
-          <p className="mt-3 font-serif text-lg">Zatím žádné fotky</p>
+          <p className="mt-3 font-serif text-lg">{album || onlyFavorites ? "Tady zatím žádné fotky nejsou" : "Zatím žádné fotky"}</p>
           <p className="mt-1 text-xs text-muted-foreground">
-            Přidejte první společný moment — druhý telefon ho uvidí hned.
+            {album || onlyFavorites ? "Fotky najdeš ve Všech momentech. Do alba je zařadíš po otevření fotky." : "Přidejte první společný moment — druhý telefon ho uvidí hned."}
           </p>
         </div>
       ) : (
@@ -215,6 +235,7 @@ export function Moments({
               key={moment.id}
               type="button"
               layout
+              aria-label={`${moment.caption || "Náš moment"} ${partners[moment.author].name} · ${formatRelative(moment.created_at)}`}
               onClick={() => setOpen(moment)}
                className="relative aspect-square overflow-hidden rounded-xl border border-border bg-secondary/50"
             >
@@ -227,7 +248,7 @@ export function Moments({
                 />
               ) : (
                 <span className="flex h-full items-center justify-center">
-                  <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                  {photoQuery.isFetching ? <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /> : <span className="px-4 text-xs text-muted-foreground">Otevřít fotku a zkusit načtení znovu</span>}
                 </span>
               )}
               {moment.favorite && (
@@ -250,6 +271,10 @@ export function Moments({
             onClose={() => setOpen(null)}
             onToggleFavorite={() => toggleFavorite(activeMoment)}
             canDelete={activeMoment.author === me}
+            albums={albums}
+            photoBusy={photoQuery.isFetching}
+            onRetryPhoto={() => void photoQuery.refetch()}
+            onSetAlbum={(albumId) => updateMoment(activeMoment, { album_id: albumId }, "Zařazení do alba se nepodařilo uložit.")}
             onDelete={() => remove(activeMoment)}
              onSaveCaption={(caption) => saveCaption(activeMoment, caption)}
              onSaveDetails={(caption, location) => saveDetails(activeMoment, caption, location)}
@@ -260,6 +285,57 @@ export function Moments({
   );
 }
 
+function PhotoAlbums({ me, albums, moments, selected, onSelect }: {
+  me: PartnerId;
+  albums: Album[];
+  moments: Moment[];
+  selected: string;
+  onSelect: (id: string) => void;
+}) {
+  const [editing, setEditing] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  const [message, setMessage] = useState<string | null>(null);
+  const { insert, update } = useTableWrite("albums");
+  const current = albums.find(a => a.id === selected);
+  const saving = insert.isPending || update.isPending;
+  return <div className="card-soft space-y-3 rounded-2xl p-4">
+    <div className="flex items-center justify-between gap-2">
+      <h2 className="text-sm font-semibold">Naše alba</h2>
+      <Button type="button" size="sm" variant="ghost" onClick={() => { setEditing("new"); setName(""); setMessage(null); }}><FolderPlus className="size-4" />Nové album</Button>
+    </div>
+    <div className="flex items-center gap-2">
+      <label className="min-w-0 flex-1 text-xs text-muted-foreground">Zobrazit album
+        <select value={selected} onChange={e => onSelect(e.target.value)} className="mt-1 min-h-11 w-full rounded-xl border border-input bg-background px-3 text-base text-foreground">
+          <option value="">Všechny momenty ({moments.length})</option>
+          <option value="unfiled">Bez alba ({photosInAlbum(moments, "unfiled").length})</option>
+          {albums.map(a => <option key={a.id} value={a.id}>{a.title} ({photosInAlbum(moments, a.id).length})</option>)}
+          {selected && selected !== "unfiled" && !current && <option value={selected}>Album není dostupné</option>}
+        </select>
+      </label>
+      {current && <Button type="button" size="icon" variant="ghost" aria-label="Přejmenovat album" onClick={() => { setEditing(current.id); setName(current.title); setMessage(null); }}><Pencil className="size-4" /></Button>}
+    </div>
+    {editing && <form className="space-y-2" onSubmit={async e => {
+      e.preventDefault();
+      setMessage(null);
+      try {
+        const title = albumTitle(name);
+        const id = editing === "new" ? crypto.randomUUID() : editing;
+        const result = editing === "new" ? await insert.mutateAsync({ id, title, author: me }) : await update.mutateAsync({ id, patch: { title } });
+        setEditing(null);
+        onSelect(id);
+        setMessage(result.queued ? "Album je uložené v telefonu a odešle se po připojení." : "Album je uložené pro vás oba.");
+        audio.haptic(25);
+      } catch (error) {
+        setMessage(typeof error === "object" && error && "code" in error && error.code === "23505" ? "Album s tímto názvem už existuje." : error instanceof Error ? error.message : "Album se nepodařilo uložit.");
+      }
+    }}>
+      <label className="text-xs text-muted-foreground">Název alba<input autoFocus value={name} maxLength={60} onChange={e => setName(e.target.value)} className="mt-1 min-h-11 w-full rounded-xl border border-input bg-background px-3 text-base text-foreground" /></label>
+      <div className="flex gap-2"><Button type="submit" disabled={saving}>{saving ? "Ukládám…" : "Uložit album"}</Button><Button type="button" variant="ghost" disabled={saving} onClick={() => setEditing(null)}>Zrušit</Button></div>
+    </form>}
+    {message && <p role="status" className="text-xs text-muted-foreground">{message}</p>}
+  </div>;
+}
+
 function Fullscreen({
   moment,
   url,
@@ -267,6 +343,10 @@ function Fullscreen({
   onClose,
   onToggleFavorite,
   canDelete,
+  albums,
+  photoBusy,
+  onRetryPhoto,
+  onSetAlbum,
   onDelete,
   onSaveCaption,
   onSaveDetails,
@@ -277,6 +357,10 @@ function Fullscreen({
   onClose: () => void;
   onToggleFavorite: () => void;
   canDelete: boolean;
+  albums: Album[];
+  photoBusy: boolean;
+  onRetryPhoto: () => void;
+  onSetAlbum: (id: string | null) => Promise<void>;
   onDelete: () => void;
   onSaveCaption: (caption: string) => void;
   onSaveDetails: (caption: string, location: string) => void;
@@ -286,6 +370,7 @@ function Fullscreen({
   const [confirm, setConfirm] = useState(false);
   const [aiBusy, setAiBusy] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
+  const [albumBusy, setAlbumBusy] = useState(false);
   const askDetails = useServerFn(photoDetails);
 
   const suggestCaption = async () => {
@@ -311,6 +396,8 @@ function Fullscreen({
 
   return (
     <motion.div
+      role="dialog"
+      aria-label="Detail fotky"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -334,16 +421,25 @@ function Fullscreen({
         }}
         className="flex min-h-48 flex-1 items-center justify-center px-3"
       >
-        {url && (
+        {url ? (
           <img
             src={url}
             alt={moment.caption ?? "Náš moment"}
             className="max-h-full max-w-full rounded-xl object-contain"
           />
-        )}
+        ) : <PhotoLoadState busy={photoBusy} onRetry={onRetryPhoto} />}
       </motion.div>
 
       <div className="safe-bottom shrink-0 space-y-3 p-4">
+        <label className="block text-xs text-muted-foreground">Zařazení fotky do alba
+          <select value={moment.album_id ?? ""} disabled={albumBusy || moment.id.startsWith("temp-")} onChange={async e => {
+            setAlbumBusy(true);
+            try { await onSetAlbum(e.target.value || null); } finally { setAlbumBusy(false); }
+          }} className="mt-1 min-h-11 w-full rounded-xl border border-input bg-background px-3 text-base text-foreground">
+            <option value="">Bez alba</option>
+            {albums.map(a => <option key={a.id} value={a.id}>{a.title}</option>)}
+          </select>
+        </label>
         <div className="flex gap-2">
           <input
             value={caption}

@@ -8,7 +8,7 @@ import { Avatar } from "@/components/protebe/Avatar";
 import { BottomNav, type TabId } from "@/components/protebe/BottomNav";
 
 const TAB_ORDER: TabId[] = ["home", "moments", "chat", "wishes", "us"];
-const TABLES_FOR_REFRESH = ["couple_settings", "moments", "messages", "moods", "kisses", "wishes", "daily_answers", "promises", "plans", "plan_items", "notification_prefs", "goals"];
+const TABLES_FOR_REFRESH = ["couple_settings", "moments", "messages", "moods", "kisses", "wishes", "daily_answers", "promises", "plans", "plan_items", "notification_prefs", "goals", "albums"];
 import { Chat } from "@/components/protebe/Chat";
 import { Counter } from "@/components/protebe/Counter";
 import { KissSync } from "@/components/protebe/KissSync";
@@ -44,6 +44,8 @@ import { Button } from "@/components/ui/button";
 import { useOfflineQueue } from "@/lib/offline-queue";
 
 export const Route = createFileRoute("/")({
+  validateSearch: (search: Record<string, unknown>): { album?: string } =>
+    typeof search["album"] === "string" && search["album"] ? { album: search["album"] } : {},
   staticData: { sitemap: true },
   ssr: false,
   head: () => ({

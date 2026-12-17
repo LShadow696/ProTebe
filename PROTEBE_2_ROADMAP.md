@@ -5,7 +5,7 @@
 - [x] F2 Trvalá offline fronta a stav synchronizace
 - [x] F3 Upozornění: diskrétní režim, deduplikace, vypršení
 - [x] F4 Design systém (auto vzhled)
-- [ ] F5 Přizpůsobitelné Domů (hotovo), společné cíle (hotovo), alba
+- [x] F5 Přizpůsobitelné Domů, společné cíle, společná alba fotek
 - [ ] F6 Soukromý prostor 18+ (zámek PIN/Face ID, skryté náhledy, hranice, galerie)
 - [ ] F7 Rozšíření stávajících funkcí
 - [ ] F8 MCP/AI

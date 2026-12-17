@@ -1,4 +1,11 @@
 # Test report
+## Alba, chat a fotky – 17. 12. 2026
+- 49 automatických testů: validace názvu alba, kombinace filtrů, zachování původních momentů, pravidlo posouvání chatu a dřívější regresní testy včetně ochrany veřejného kódu.
+- Dvě přihlášená okna, mobilní 393 × 852 a desktop 1280 × 1800: vytvoření a přejmenování alba, zařazení fotky, odebrání zařazení bez smazání a stejné údaje po obnovení druhého okna. Všechny čtené a zapisované testovací momenty/alba byly simulované; skutečná data se neměnila.
+- Offline vytvoření alba, zápis do fronty a automatické odeslání po připojení ověřeny s nahrazenými síťovými zápisy.
+- Simulovaný výpadek fotek: detail v Momentech i chat nabídly opakování a obrázek se po obnovení načetl. Zvětšení fotky, Escape a obnova zaměření ověřeny.
+- Příchozí zpráva při čtení nahoře zachovala pozici; tlačítko nových zpráv vedlo na konec. Žádné chyby stránky ani vodorovný přesah na 393 px.
+- Skutečné doručení synchronizace alb mezi fyzickými telefony a chování na iPhonech po zveřejnění zatím neověřeno.
 ## F1
 - Michaela nemůže vložit záznam jménem Františka – odmítnuto serverem.
 - Soukromé přání Michaely František nevidí ani nesmaže; Michaela smaže.

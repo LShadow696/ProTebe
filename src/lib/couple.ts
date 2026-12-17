@@ -33,6 +33,7 @@ export interface Moment {
   location: string | null;
   author: PartnerId;
   favorite: boolean;
+  album_id?: string | null;
   created_at: string;
 }
 
@@ -210,6 +211,7 @@ const TABLES = [
   "plan_items",
   "notification_prefs",
   "goals",
+  "albums",
 ] as const;
 
 export type SyncStatus = "connecting" | "synced" | "offline" | "error";

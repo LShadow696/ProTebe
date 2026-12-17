@@ -27,6 +27,9 @@ import {
 import { Avatar } from "./Avatar";
 import { Button } from "@/components/ui/button";
 import { ChatMessageText } from "./ChatLinkPreview";
+import { PhotoLoadState } from "./PhotoLoadState";
+import { shouldFollowChat } from "@/lib/chat-scroll";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
 const REACTIONS = ["❤️", "😍", "😂", "🥺", "👍", "🔥"];
 
@@ -53,6 +56,11 @@ export function Chat({
   const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
   const lastId = useRef<string | null>(null);
   const readingIds = useRef(new Set<string>());
+  const nearBottom = useRef(true);
+  const previousMessages = useRef({ count: 0, newest: "" });
+  const [newMessages, setNewMessages] = useState(0);
+  const [openPhoto, setOpenPhoto] = useState<ChatMessage | null>(null);
+  const photoTrigger = useRef<HTMLButtonElement | null>(null);
   const [visible, setVisible] = useState(document.visibilityState === "visible");
 
   useEffect(() => {
@@ -78,13 +86,29 @@ export function Chat({
     () => messages.map((m) => m.image_path).filter((p): p is string => !!p),
     [messages],
   );
-  const { data: signed } = useSignedUrls(imagePaths);
+  const photoQuery = useSignedUrls(imagePaths);
+  const signed = photoQuery.data;
+
+  const scrollToLatest = (smooth = true) => {
+    const pane = messagesPane.current;
+    if (!pane) return;
+    pane.scrollTo({ top: pane.scrollHeight, behavior: smooth && !window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant" });
+    nearBottom.current = true;
+    setNewMessages(0);
+  };
 
   useEffect(() => {
     const pane = messagesPane.current;
     if (!pane) return;
-    pane.scrollTo({ top: pane.scrollHeight, behavior: "smooth" });
-  }, [messages.length]);
+    const previous = previousMessages.current;
+    const newestId = newest?.id ?? "";
+    previousMessages.current = { count: messages.length, newest: newestId };
+    if (!newestId || newestId === previous.newest) return;
+    if (shouldFollowChat({ initial: previous.count === 0, nearBottom: nearBottom.current, ownMessage: newest?.author === me })) {
+      pane.scrollTo({ top: pane.scrollHeight, behavior: previous.count > 0 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant" });
+      setNewMessages(0);
+    } else setNewMessages(count => count + Math.max(1, messages.length - previous.count));
+  }, [messages.length, newest?.id, newest?.author, me]);
 
   useEffect(() => {
     if (!newest) return;
@@ -202,6 +226,13 @@ export function Chat({
     <section className="flex h-[calc(100dvh-13rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-0 flex-col gap-3">
       <div
         ref={messagesPane}
+        aria-label="Konverzace"
+        onScroll={() => {
+          const pane = messagesPane.current;
+          if (!pane) return;
+          nearBottom.current = pane.scrollHeight - pane.scrollTop - pane.clientHeight < 80;
+          if (nearBottom.current) setNewMessages(0);
+        }}
         className="card-soft min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-2xl p-3"
       >
         {loading && messages.length === 0 ? (
@@ -249,16 +280,16 @@ export function Chat({
                         {msg.image_path && (
                           <div className="mb-1.5 overflow-hidden rounded-xl bg-background/20">
                             {photo ? (
+                              <button type="button" aria-label="Otevřít fotku ve vzkazu" onClick={event => { photoTrigger.current = event.currentTarget; setOpenPhoto(msg); }} className="block w-full">
                               <img
                                 src={photo}
                                 alt={msg.body || "Fotka ve vzkazu"}
                                 loading="lazy"
-                                className="max-h-64 w-full object-cover"
+                                className="aspect-[4/3] max-h-64 w-full object-cover"
                               />
+                              </button>
                             ) : (
-                              <div className="flex h-32 items-center justify-center">
-                                <Loader2 className="h-4 w-4 animate-spin opacity-70" />
-                              </div>
+                              <PhotoLoadState busy={photoQuery.isFetching} onRetry={() => void photoQuery.refetch()} />
                             )}
                           </div>
                         )}
@@ -335,6 +366,16 @@ export function Chat({
           </div>
         )}
       </div>
+
+      {newMessages > 0 && <Button type="button" variant="secondary" onClick={() => scrollToLatest()}>Nové zprávy · {newMessages}</Button>}
+
+      <Dialog open={!!openPhoto} onOpenChange={open => { if (!open) setOpenPhoto(null); }}>
+        <DialogContent onCloseAutoFocus={event => { event.preventDefault(); photoTrigger.current?.focus(); }} className="max-h-[90dvh] w-[calc(100%_-_2rem)] overflow-y-auto rounded-2xl p-4">
+          <DialogTitle>Fotka ve vzkazu</DialogTitle>
+          <DialogDescription>{openPhoto?.body || "Váš společný vzkaz s fotkou."}</DialogDescription>
+          {openPhoto?.image_path && signed?.[openPhoto.image_path] ? <img src={signed[openPhoto.image_path]} alt={openPhoto.body || "Fotka ve vzkazu"} className="max-h-[70dvh] w-full object-contain" /> : <PhotoLoadState busy={photoQuery.isFetching} onRetry={() => void photoQuery.refetch()} />}
+        </DialogContent>
+      </Dialog>
 
       {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
       {failedPhoto && <p className="text-xs text-muted-foreground">Fotka je připravená k opětovnému odeslání.</p>}

@@ -1,5 +1,9 @@
 # Roadmap
 
+## Aktuální vylepšení
+- [x] Společná alba: vytváření, přejmenování, zařazení fotek, zapojení do synchronizace a offline fronty; ověřeno ve dvou oknech se simulovanými daty bez změny skutečných fotek.
+- [x] Chat a fotky: opakování neúspěšného načtení, zvětšený náhled fotky, zachování pozice při čtení starších zpráv a tlačítko pro nové zprávy; ověřeno mobilním scénářem simulovaného výpadku.
+
 ## Kontrola spolehlivosti (11. 12. 2026)
 
 - [x] Přihlášení prošlo v náhledu i na pwnz.shop; vzkazy, reakce, odpovědi, fotky a Přání ověřeny ve dvou přihlášených oknech; dočasná testovací data uklizena.

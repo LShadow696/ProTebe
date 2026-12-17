@@ -14,6 +14,28 @@ export type Database = {
   }
   public: {
     Tables: {
+      albums: {
+        Row: {
+          author: string
+          created_at: string
+          id: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          author: string
+          created_at?: string
+          id?: string
+          title: string
+        }
+        Update: {
+          author?: string
+          created_at?: string
+          id?: string
+          title?: string
+        }
+        Relationships: []
+      }
       app_secrets: {
         Row: {
           name: string
@@ -270,6 +292,7 @@ export type Database = {
       }
       moments: {
         Row: {
+          album_id: string | null
           author: string
           caption: string | null
           created_at: string
@@ -280,6 +303,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          album_id?: string | null
           author?: string
           caption?: string | null
           created_at?: string
@@ -289,6 +313,7 @@ export type Database = {
           storage_path: string
         }
         Update: {
+          album_id?: string | null
           author?: string
           caption?: string | null
           created_at?: string
@@ -297,7 +322,15 @@ export type Database = {
           location?: string | null
           storage_path?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "moments_album_id_fkey"
+            columns: ["album_id"]
+            isOneToOne: false
+            referencedRelation: "albums"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       moods: {
         Row: {

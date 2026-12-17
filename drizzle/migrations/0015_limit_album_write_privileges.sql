@@ -1,0 +1,1 @@
+REVOKE DELETE, TRUNCATE, REFERENCES, TRIGGER ON public.albums FROM authenticated;

@@ -1,0 +1,13 @@
+CREATE TABLE public.albums (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), title text NOT NULL CHECK (char_length(btrim(title)) BETWEEN 1 AND 60), author text NOT NULL CHECK (author IN ('frantisek','michaela')), created_at timestamptz NOT NULL DEFAULT now());
+CREATE UNIQUE INDEX albums_title_unique ON public.albums (lower(btrim(title)));
+CREATE INDEX albums_created_at_idx ON public.albums (created_at DESC, id);
+GRANT SELECT, INSERT, UPDATE ON public.albums TO authenticated;
+GRANT ALL ON public.albums TO service_role;
+REVOKE ALL ON public.albums FROM anon;
+ALTER TABLE public.albums ENABLE ROW LEVEL SECURITY;
+CREATE POLICY albums_select ON public.albums FOR SELECT TO authenticated USING ((select public.is_couple_member((select auth.uid()))));
+CREATE POLICY albums_insert ON public.albums FOR INSERT TO authenticated WITH CHECK ((select public.is_couple_member((select auth.uid()))) AND ((select public.current_partner()) IS NULL OR author = (select public.current_partner())));
+CREATE POLICY albums_update ON public.albums FOR UPDATE TO authenticated USING ((select public.is_couple_member((select auth.uid())))) WITH CHECK ((select public.is_couple_member((select auth.uid()))));
+ALTER TABLE public.moments ADD COLUMN album_id uuid REFERENCES public.albums(id) ON DELETE SET NULL;
+CREATE INDEX moments_album_id_idx ON public.moments (album_id);
+ALTER PUBLICATION supabase_realtime ADD TABLE public.albums;
