@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sdk_version": "2.0.4",
+  "sdk_version": "3.3.1",
   "path": "/mcp",
   "auth": {
     "type": "oauth",
@@ -28,7 +28,8 @@
         "inputSchema": {
           "$schema": "https://json-schema.org/draft/2020-12/schema",
           "type": "object",
-          "properties": {}
+          "properties": {},
+          "additionalProperties": false
         },
         "outputSchema": null
       },
@@ -51,7 +52,8 @@
               "maximum": 9007199254740991,
               "description": "How many messages to return (1-50, default 20)."
             }
-          }
+          },
+          "additionalProperties": false
         },
         "outputSchema": null
       },
@@ -83,7 +85,8 @@
           "required": [
             "author",
             "body"
-          ]
+          ],
+          "additionalProperties": false
         },
         "outputSchema": null
       },
@@ -110,7 +113,8 @@
               "type": "boolean",
               "description": "Return only moments marked as favorite."
             }
-          }
+          },
+          "additionalProperties": false
         },
         "outputSchema": null
       },
@@ -137,7 +141,8 @@
               "maximum": 9007199254740991,
               "description": "How many entries to return (1-50, default 20)."
             }
-          }
+          },
+          "additionalProperties": false
         },
         "outputSchema": null
       },
@@ -200,7 +205,8 @@
             "author",
             "title",
             "startsAt"
-          ]
+          ],
+          "additionalProperties": false
         },
         "outputSchema": null
       },
@@ -227,7 +233,8 @@
               "maximum": 9007199254740991,
               "description": "How many items to return (1-50, default 20)."
             }
-          }
+          },
+          "additionalProperties": false
         },
         "outputSchema": null
       },
@@ -263,7 +270,8 @@
           "required": [
             "author",
             "title"
-          ]
+          ],
+          "additionalProperties": false
         },
         "outputSchema": null
       }
