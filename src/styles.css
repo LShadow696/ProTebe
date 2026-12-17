@@ -161,6 +161,113 @@
   color-scheme: light;
 }
 
+/* Colour schemes — picked per phone; Ambient is the default defined above. */
+:root[data-scheme="love"][data-theme="dark"] {
+  --background: oklch(0.17 0.025 5);
+  --card: oklch(0.235 0.03 5 / 92%);
+  --popover: oklch(0.22 0.028 5);
+  --secondary: oklch(0.28 0.035 5);
+  --muted: oklch(0.25 0.028 5);
+  --muted-foreground: oklch(0.76 0.03 5);
+  --primary: oklch(0.72 0.19 8);
+  --accent: oklch(0.72 0.19 8);
+  --ring: oklch(0.72 0.19 8 / 65%);
+  --glass-bg: oklch(0.23 0.03 5 / 78%);
+  --ambient-start: oklch(0.13 0.03 10);
+  --ambient-middle: oklch(0.25 0.08 5);
+  --ambient-end: oklch(0.24 0.07 335);
+  --ambient-finish: oklch(0.19 0.035 15);
+}
+:root[data-scheme="love"][data-theme="light"] {
+  --background: oklch(0.985 0.008 5);
+  --popover: oklch(0.993 0.005 5);
+  --secondary: oklch(0.945 0.02 5);
+  --muted: oklch(0.96 0.014 5);
+  --primary: oklch(0.55 0.21 8);
+  --accent: oklch(0.55 0.21 8);
+  --ring: oklch(0.55 0.21 8 / 60%);
+  --ambient-start: oklch(1 0 0);
+  --ambient-middle: oklch(0.95 0.04 10);
+  --ambient-end: oklch(0.92 0.05 345);
+  --ambient-finish: oklch(0.975 0.015 20);
+}
+:root[data-scheme="easy"][data-theme="dark"] {
+  --background: oklch(0.22 0.008 150);
+  --foreground: oklch(0.9 0.008 120);
+  --card: oklch(0.27 0.01 150 / 92%);
+  --popover: oklch(0.26 0.01 150);
+  --secondary: oklch(0.31 0.012 150);
+  --muted: oklch(0.28 0.01 150);
+  --muted-foreground: oklch(0.76 0.015 140);
+  --primary: oklch(0.78 0.09 20);
+  --primary-foreground: oklch(0.2 0.02 20);
+  --accent: oklch(0.78 0.09 20);
+  --accent-foreground: oklch(0.2 0.02 20);
+  --ring: oklch(0.78 0.09 20 / 65%);
+  --glass-bg: oklch(0.26 0.01 150 / 80%);
+  --ambient-start: oklch(0.2 0.008 160);
+  --ambient-middle: oklch(0.26 0.02 150);
+  --ambient-end: oklch(0.27 0.02 90);
+  --ambient-finish: oklch(0.23 0.008 140);
+}
+:root[data-scheme="easy"][data-theme="light"] {
+  --background: oklch(0.975 0.008 95);
+  --foreground: oklch(0.3 0.015 120);
+  --card: oklch(0.995 0.004 95 / 90%);
+  --popover: oklch(0.99 0.005 95);
+  --secondary: oklch(0.935 0.014 110);
+  --muted: oklch(0.95 0.01 100);
+  --muted-foreground: oklch(0.47 0.02 120);
+  --primary: oklch(0.53 0.11 20);
+  --accent: oklch(0.53 0.11 20);
+  --ring: oklch(0.53 0.11 20 / 60%);
+  --glass-bg: oklch(0.995 0.004 95 / 82%);
+  --ambient-start: oklch(0.99 0.005 95);
+  --ambient-middle: oklch(0.955 0.022 130);
+  --ambient-end: oklch(0.95 0.025 75);
+  --ambient-finish: oklch(0.975 0.008 100);
+}
+:root[data-scheme="dark"] {
+  --background: oklch(0.09 0 0);
+  --card: oklch(0.16 0.003 240 / 94%);
+  --popover: oklch(0.15 0.003 240);
+  --secondary: oklch(0.21 0.004 240);
+  --muted: oklch(0.18 0.003 240);
+  --muted-foreground: oklch(0.72 0.008 240);
+  --glass-bg: oklch(0.14 0.003 240 / 82%);
+  --ambient-start: oklch(0.05 0 0);
+  --ambient-middle: oklch(0.12 0.006 250);
+  --ambient-end: oklch(0.1 0.004 280);
+  --ambient-finish: oklch(0.07 0 0);
+}
+:root[data-scheme="submissive"] {
+  --background: oklch(0.12 0.02 350);
+  --card: oklch(0.19 0.035 350 / 93%);
+  --popover: oklch(0.18 0.03 350);
+  --secondary: oklch(0.24 0.045 350);
+  --muted: oklch(0.21 0.035 350);
+  --muted-foreground: oklch(0.74 0.035 350);
+  --primary: oklch(0.6 0.21 20);
+  --accent: oklch(0.6 0.21 20);
+  --ring: oklch(0.6 0.21 20 / 70%);
+  --border: oklch(0.95 0.03 350 / 12%);
+  --glass-bg: oklch(0.17 0.03 350 / 82%);
+  --ambient-start: oklch(0.07 0.01 350);
+  --ambient-middle: oklch(0.2 0.08 355);
+  --ambient-end: oklch(0.17 0.07 310);
+  --ambient-finish: oklch(0.1 0.02 340);
+  --heart-main: oklch(0.6 0.22 18);
+  --heart-deep: oklch(0.36 0.15 350);
+}
+
+/* Preview tiles in the colour scheme picker. */
+.scheme-swatch-check { color: oklch(0.99 0 0); filter: drop-shadow(0 1px 2px oklch(0 0 0 / 60%)); }
+.scheme-swatch[data-swatch="ambient"] { background: linear-gradient(135deg, oklch(0.9 0.07 65), oklch(0.6 0.12 300) 55%, oklch(0.3 0.05 200)); }
+.scheme-swatch[data-swatch="love"] { background: linear-gradient(135deg, oklch(0.85 0.1 10), oklch(0.6 0.21 8) 55%, oklch(0.36 0.14 340)); }
+.scheme-swatch[data-swatch="easy"] { background: linear-gradient(135deg, oklch(0.95 0.025 95), oklch(0.8 0.05 140) 55%, oklch(0.62 0.08 20)); }
+.scheme-swatch[data-swatch="dark"] { background: linear-gradient(135deg, oklch(0.24 0.005 240), oklch(0.05 0 0) 60%); }
+.scheme-swatch[data-swatch="submissive"] { background: linear-gradient(135deg, oklch(0.5 0.2 20), oklch(0.22 0.09 350) 55%, oklch(0.07 0.01 350)); }
+
 /* Stav dne — tints the whole app */
 [data-mood="love"] { --primary: oklch(0.68 0.22 5); --ring: oklch(0.7 0.22 5 / 72%); --glow-a: oklch(0.68 0.24 5 / 30%); --glow-b: oklch(0.6 0.2 340 / 22%); }
 [data-mood="happy"] { --primary: oklch(0.76 0.16 65); --primary-foreground: oklch(0.18 0.04 292); --ring: oklch(0.78 0.15 65 / 72%); --glow-a: oklch(0.8 0.16 75 / 26%); --glow-b: oklch(0.7 0.18 40 / 18%); }
