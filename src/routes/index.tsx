@@ -165,7 +165,7 @@ function App() {
   const failedQueries = relevantQueries.filter((query) => query.isError);
 
   return (
-    <main className="relative min-h-[100dvh] overflow-x-hidden pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
+    <main className="relative min-h-[100dvh] overflow-x-clip pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
       <div className="glow-top pointer-events-none fixed inset-0 -z-10" />
       <div className="glow-bottom pointer-events-none fixed inset-0 -z-10" />
 

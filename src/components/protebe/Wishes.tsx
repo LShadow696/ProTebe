@@ -18,6 +18,14 @@ import { AddToPlan } from "./AddToPlan";
 import { Promises } from "./Promises";
 import { Goals } from "./Goals";
 import { Plans } from "./Plans";
+import { SectionJump, type JumpSection } from "./SectionJump";
+
+const WISH_SECTIONS: JumpSection[] = [
+  { id: "wishes-title", label: "Přání" },
+  { id: "goals-title", label: "Cíle" },
+  { id: "promises-title", label: "Sliby" },
+  { id: "plans-title", label: "Plány" },
+];
 
 export function Wishes({ me, partners, wishes, loading }: {
   me: PartnerId;
@@ -66,6 +74,7 @@ export function Wishes({ me, partners, wishes, loading }: {
 
   return (
     <section className="space-y-4" aria-labelledby="wishes-title">
+      <SectionJump sections={WISH_SECTIONS} label="Části záložky Přání" />
       <div>
         <p className="editorial-label">Jen pro nás dva</p>
         <h2 id="wishes-title" className="mt-1 font-serif text-3xl">Naše přání</h2>
