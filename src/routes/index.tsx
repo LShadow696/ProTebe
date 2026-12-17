@@ -182,7 +182,7 @@ function App() {
       />
 
       <div className="mx-auto w-full max-w-md px-4 sm:px-5">
-        <header className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 pt-[max(${compactHeader ? "0.75rem" : "1rem"},env(safe-area-inset-top))] ${compactHeader ? "pb-3" : "pb-6"}`}>
+        <header className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 ${compactHeader ? "pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]" : "pb-6 pt-[max(1rem,env(safe-area-inset-top))]"}`}>
           {compactHeader ? (
             <div className="flex min-w-0 items-baseline gap-2">
               <h1 className="truncate font-serif text-xl leading-tight">Pro Tebe</h1>
