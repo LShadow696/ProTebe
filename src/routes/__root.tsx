@@ -172,7 +172,14 @@ function RootComponent() {
   return (
     <PersistQueryClientProvider
       client={queryClient}
-      persistOptions={{ persister, maxAge: 1000 * 60 * 60 * 24 }}
+      persistOptions={{
+        persister,
+        maxAge: 1000 * 60 * 60 * 24,
+        dehydrateOptions: {
+          shouldDehydrateQuery: (query) =>
+            query.state.status === "success" && query.meta?.["persist"] !== false,
+        },
+      }}
       onSuccess={() => {
         void queryClient.resumePausedMutations().then(() => queryClient.invalidateQueries());
       }}

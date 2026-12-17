@@ -430,24 +430,56 @@ export function isOnline(row?: Presence) {
   return Date.now() - new Date(row.last_seen).getTime() < 90000;
 }
 
+const photoUrlCache = new Map<string, string>();
+
+/** Forgets every downloaded photo, e.g. when the phone is locked or signed out. */
+export function clearPhotoCache() {
+  for (const url of photoUrlCache.values()) URL.revokeObjectURL(url);
+  photoUrlCache.clear();
+}
+
+/**
+ * Photos are downloaded with the signed-in session, so every request passes the
+ * storage access rules. No shareable link to a private photo is ever created.
+ */
+async function downloadPhotos(paths: string[]): Promise<number> {
+  const pending = paths.filter((path) => !photoUrlCache.has(path));
+  let failed = 0;
+  let next = 0;
+  const worker = async () => {
+    while (next < pending.length) {
+      const path = pending[next++];
+      if (!path) continue;
+      const { data, error } = await supabase.storage.from(BUCKET).download(path);
+      if (error || !data) { failed += 1; continue; }
+      if (!photoUrlCache.has(path)) photoUrlCache.set(path, URL.createObjectURL(data));
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(4, pending.length) }, worker));
+  return failed;
+}
+
 export function useSignedUrls(paths: string[]) {
   const key = paths.join("|");
   return useQuery({
-    queryKey: ["signed-urls", key],
+    queryKey: ["photo-urls", key],
     enabled: paths.length > 0,
     staleTime: 4 * 60 * 1000,
     refetchInterval: 4 * 60 * 1000,
     refetchOnWindowFocus: "always",
+    // Object URLs only live in this page, so they must never be restored from the offline cache.
+    meta: { persist: false },
     queryFn: async (): Promise<Record<string, string>> => {
       const queued = await queuedPhotoUrls(paths).catch(() => ({} as Record<string, string>));
       const remotePaths = paths.filter((path) => !queued[path]);
+      const failed = await downloadPhotos(remotePaths);
       const map: Record<string, string> = {};
-      if (remotePaths.length > 0) {
-        const { data, error } = await supabase.storage.from(BUCKET).createSignedUrls(remotePaths, 5 * 60);
-        if (error) throw error;
-        (data ?? []).forEach((item) => {
-          if (item.path && item.signedUrl) map[item.path] = item.signedUrl;
-        });
+      for (const path of remotePaths) {
+        const url = photoUrlCache.get(path);
+        if (url) map[path] = url;
+      }
+      if (failed > 0 && Object.keys(map).length === 0 && Object.keys(queued).length === 0) {
+        throw new Error("Fotky se nepodařilo načíst");
       }
       return { ...map, ...queued };
     },

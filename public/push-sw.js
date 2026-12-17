@@ -77,9 +77,21 @@ self.addEventListener("push", (event) => {
   event.waitUntil(showPush(payload));
 });
 
+/** A notification may only open this app; any outside address falls back to Home. */
+function sameOriginTarget(value) {
+  const home = self.location.origin + "/";
+  if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return home;
+  try {
+    const parsed = new URL(value, self.location.origin);
+    return parsed.origin === self.location.origin ? parsed.href : home;
+  } catch {
+    return home;
+  }
+}
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const target = (event.notification.data && event.notification.data.url) || "/";
+  const target = sameOriginTarget(event.notification.data && event.notification.data.url);
   event.waitUntil(
     (async () => {
       const clientList = await self.clients.matchAll({ type: "window", includeUncontrolled: true });

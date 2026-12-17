@@ -1,5 +1,5 @@
 import { buildPushPayload } from "@block65/webcrypto-web-push";
-import { discreetPushContent, pushTtlSeconds } from "@/lib/together-rules";
+import { discreetPushContent, pushTtlSeconds, safeNotificationPath } from "@/lib/together-rules";
 import type { VapidCredentials } from "@/lib/vapid.server";
 
 type Admin = (typeof import("@/integrations/supabase/client.server"))["supabaseAdmin"];
@@ -36,7 +36,7 @@ export async function deliverWebPush(
       data: {
         ...content,
         tag: message.tag,
-        url: message.url ?? "/",
+        url: safeNotificationPath(message.url),
         discreet: row.discreet === true,
         sentAt: new Date().toISOString(),
         expiresAt: new Date(Date.now() + ttl * 1000).toISOString(),

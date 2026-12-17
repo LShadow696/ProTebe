@@ -104,3 +104,22 @@ export function stepGoal(goal: { progress: number; target: number }, delta: numb
   const progress = Math.min(goal.target, Math.max(0, goal.progress + delta));
   return { progress, done_at: progress >= goal.target ? now : null };
 }
+
+/**
+ * A notification may only open a page inside this app. Anything else
+ * (another site, a scheme, a protocol-relative address) falls back to Home.
+ */
+export function safeNotificationPath(url: string | undefined | null): string {
+  const value = (url ?? "").trim();
+  if (!value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return "/";
+  for (let i = 0; i < value.length; i += 1) {
+    if (value.charCodeAt(i) < 32 || value.charCodeAt(i) === 127) return "/";
+  }
+  try {
+    const parsed = new URL(value, "https://app.invalid");
+    if (parsed.origin !== "https://app.invalid") return "/";
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`.slice(0, 200);
+  } catch {
+    return "/";
+  }
+}

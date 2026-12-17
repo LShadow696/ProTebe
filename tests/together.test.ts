@@ -69,3 +69,18 @@ describe("plans", () => {
     expect(p?.id).toBe("tonight");
   });
 });
+
+describe("notification destinations", () => {
+  test("pages inside the app are kept", async () => {
+    const { safeNotificationPath } = await import("../src/lib/together-rules");
+    expect(safeNotificationPath("/")).toBe("/");
+    expect(safeNotificationPath("/?tab=chat#top")).toBe("/?tab=chat#top");
+    expect(safeNotificationPath(undefined)).toBe("/");
+  });
+  test("outside sites and tricks fall back to Home", async () => {
+    const { safeNotificationPath } = await import("../src/lib/together-rules");
+    for (const bad of ["https://evil.example", "//evil.example", "/\\evil.example", "javascript:alert(1)", "evil.example/x", "/\t/evil.example", " https://evil.example", "data:text/html,x"]) {
+      expect(safeNotificationPath(bad)).toBe("/");
+    }
+  });
+});

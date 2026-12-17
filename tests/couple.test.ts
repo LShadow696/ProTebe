@@ -25,7 +25,19 @@ mock.module("@tanstack/react-query", () => ({
   useQueryClient: () => ({}),
   useMutation: () => ({}),
 }));
-mock.module("@/integrations/supabase/client", () => ({ supabase: { from: () => query } }));
+const downloads: string[] = [];
+let signedLinkRequests = 0;
+const bucket = {
+  download: (path: string) => {
+    downloads.push(path);
+    return Promise.resolve({ data: new Blob(["x"]), error: null });
+  },
+  createSignedUrls: () => { signedLinkRequests += 1; return Promise.resolve({ data: [], error: null }); },
+  createSignedUrl: () => { signedLinkRequests += 1; return Promise.resolve({ data: null, error: null }); },
+};
+mock.module("@/integrations/supabase/client", () => ({
+  supabase: { from: () => query, storage: { from: () => bucket } },
+}));
 const { useMessages, useSignedUrls } = await import("../src/lib/couple");
 
 describe("shared data reliability", () => {
@@ -47,10 +59,20 @@ describe("shared data reliability", () => {
     expect(result.at(-1)?.id).toBe("1100");
     expect(pages).toEqual([[0, 999], [1000, 1999]]);
   });
-  test("photo URLs refresh before their five-minute expiration and after focus", () => {
+  test("photos keep refreshing regularly and after focus", () => {
     const options = useSignedUrls(["photo.jpg"]) as unknown as QueryOptions;
     expect(options.refetchInterval).toBe(240000);
     expect(options.refetchOnWindowFocus).toBe("always");
-    expect(options.refetchInterval).toBeLessThan(300000);
+  });
+  test("photos load through the signed-in session and never as shareable links", async () => {
+    downloads.length = 0; signedLinkRequests = 0;
+    const options = useSignedUrls(["a.jpg", "b.jpg"]) as unknown as QueryOptions;
+    const urls = await options.queryFn() as Record<string, string>;
+    expect(downloads.sort()).toEqual(["a.jpg", "b.jpg"]);
+    expect(signedLinkRequests).toBe(0);
+    expect(urls["a.jpg"]?.startsWith("blob:")).toBe(true);
+    expect(urls["b.jpg"]?.startsWith("blob:")).toBe(true);
+    await (useSignedUrls(["a.jpg"]) as unknown as QueryOptions).queryFn();
+    expect(downloads.length).toBe(2);
   });
 });

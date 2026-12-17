@@ -6,6 +6,7 @@ import {
   type PartnerId,
   type PartnerInfo,
   type Presence,
+  clearPhotoCache,
 } from "@/lib/couple";
 import { Avatar } from "./Avatar";
 import { AvatarPicker } from "./AvatarPicker";
@@ -135,7 +136,7 @@ export function Profile({
 
         <button
           type="button"
-          onClick={() => supabase.auth.signOut()}
+          onClick={() => { clearPhotoCache(); void supabase.auth.signOut(); }}
           className="flex min-h-12 w-full items-center gap-2 rounded-xl border border-destructive/40 px-4 py-3 text-left text-sm text-destructive active:scale-95"
         >
           <LogOut className="h-4 w-4" /> Zamknout aplikaci

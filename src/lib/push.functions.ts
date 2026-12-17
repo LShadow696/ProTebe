@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { safeNotificationPath } from "@/lib/together-rules";
 
 export interface SendPushInput {
   to: "frantisek" | "michaela";
@@ -21,7 +22,7 @@ export const sendPush = createServerFn({ method: "POST" })
       title: String(input.title).slice(0, 80),
       body: String(input.body).slice(0, 200),
       tag: input.tag ? String(input.tag).slice(0, 40) : undefined,
-      url: input.url ? String(input.url).slice(0, 200) : undefined,
+      url: safeNotificationPath(input.url === undefined ? undefined : String(input.url)),
       notificationId: input.notificationId ? String(input.notificationId).slice(0, 100) : undefined,
     } satisfies SendPushInput;
   })
