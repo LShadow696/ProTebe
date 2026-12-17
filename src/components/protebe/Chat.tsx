@@ -26,6 +26,7 @@ import {
 } from "@/lib/couple";
 import { Avatar } from "./Avatar";
 import { Button } from "@/components/ui/button";
+import { ChatMessageText } from "./ChatLinkPreview";
 
 const REACTIONS = ["❤️", "😍", "😂", "🥺", "👍", "🔥"];
 
@@ -228,10 +229,10 @@ export function Chat({
                     className={`flex items-end gap-2 ${mine ? "flex-row-reverse" : ""}`}
                   >
                     <Avatar partner={msg.author} info={partners[msg.author]} size="sm" />
-                    <div className={`flex max-w-[78%] flex-col ${mine ? "items-end" : "items-start"}`}>
+                    <div className={`flex min-w-0 max-w-[78%] flex-col ${mine ? "items-end" : "items-start"}`}>
                       <div
                         onDoubleClick={() => !isTemp && setPickerFor(pickerFor === msg.id ? null : msg.id)}
-                        className={`relative rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
+                        className={`relative min-w-0 max-w-full rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
                           mine
                             ? "bg-primary/90 text-primary-foreground"
                             : "bg-secondary/70 text-foreground"
@@ -261,7 +262,7 @@ export function Chat({
                             )}
                           </div>
                         )}
-                        {msg.body && <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{msg.body}</p>}
+                        {msg.body && <ChatMessageText text={msg.body} />}
                         <span className="mt-1 flex items-center justify-end gap-1 text-[10px] opacity-70">
                           {formatRelative(msg.created_at)}
                           {mine && !isTemp &&
