@@ -163,6 +163,7 @@ function App() {
   const settingsFailed = settingsQuery.isError && !settings;
   const relevantQueries = tab === "chat" ? [messagesQuery] : tab === "moments" ? [momentsQuery] : tab === "wishes" ? [wishesQuery] : tab === "us" ? [settingsQuery, kissesQuery, messagesQuery, momentsQuery] : [settingsQuery, momentsQuery, kissesQuery, moodsQuery];
   const failedQueries = relevantQueries.filter((query) => query.isError);
+  const compactHeader = tab !== "home";
 
   return (
     <main className="relative min-h-[100dvh] overflow-x-clip pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
@@ -181,14 +182,21 @@ function App() {
       />
 
       <div className="mx-auto w-full max-w-md px-4 sm:px-5">
-        <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 pb-6 pt-[max(1rem,env(safe-area-inset-top))]">
-          <div className="min-w-0">
-            <h1 className="truncate font-serif text-[2rem] leading-tight">Pro Tebe</h1>
-            <div className="mt-2 flex min-w-0 items-center gap-2">
-              <p className="editorial-label">Jen pro náš vztah</p>
+        <header className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 pt-[max(${compactHeader ? "0.75rem" : "1rem"},env(safe-area-inset-top))] ${compactHeader ? "pb-3" : "pb-6"}`}>
+          {compactHeader ? (
+            <div className="flex min-w-0 items-baseline gap-2">
+              <h1 className="truncate font-serif text-xl leading-tight">Pro Tebe</h1>
               <SyncIndicator status={syncStatus} />
             </div>
-          </div>
+          ) : (
+            <div className="min-w-0">
+              <h1 className="truncate font-serif text-[2rem] leading-tight">Pro Tebe</h1>
+              <div className="mt-2 flex min-w-0 items-center gap-2">
+                <p className="editorial-label">Jen pro náš vztah</p>
+                <SyncIndicator status={syncStatus} />
+              </div>
+            </div>
+          )}
           <div className="flex shrink-0 items-center gap-2">
             <Button
               variant="outline"
@@ -470,7 +478,7 @@ function SyncIndicator({ status }: { status: SyncStatus }) {
   return (
     <span
       role="status"
-      className={`inline-flex items-center gap-1 text-[10px] font-medium ${
+      className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[10px] font-medium ${
         connected ? "text-success" : offline ? "text-destructive" : "text-gold"
       }`}
     >
