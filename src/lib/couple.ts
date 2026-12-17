@@ -4,6 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { queuedPhotoUrls, saveOrQueue, type OfflineNotice } from "@/lib/offline-queue";
 import { offlineRow } from "@/lib/offline-rules";
 import { partnerProfiles } from "@/lib/partner-profiles";
+import { MEMBERSHIP_KEY, accessDecision } from "@/lib/access-rules";
+import type { QueryClient } from "@tanstack/react-query";
 
 export const COUPLE_EMAIL = "my@protebe.app";
 export const BUCKET = "moments";
@@ -158,22 +160,66 @@ export function useIdentity() {
 
 export function useCoupleSession() {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     let active = true;
     supabase.auth.getSession().then(({ data }) => {
       if (active) setSignedIn(!!data.session);
     }).catch(() => { if (active) setSignedIn(false); });
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      // Any sign-out (button, another tab, ended session) forgets what this phone saved.
+      if (event === "SIGNED_OUT") forgetPrivateData(queryClient);
       setSignedIn(!!session);
     });
     return () => {
       active = false;
       sub.subscription.unsubscribe();
     };
-  }, []);
+  }, [queryClient]);
 
   return signedIn;
+}
+
+/** Removes every private record this phone saved: restored lists, the saved copy and opened photos. */
+export function forgetPrivateData(queryClient: QueryClient) {
+  clearPhotoCache();
+  queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== MEMBERSHIP_KEY });
+  try { window.localStorage.removeItem("protebe-cache"); } catch { /* storage unavailable */ }
+}
+
+/**
+ * Re-checks with the backend that this account is still a member, on open, on return to the app
+ * and every minute. A confirmed "no" forgets all saved private data on this phone.
+ */
+export function useMembershipAccess(enabled: boolean) {
+  const queryClient = useQueryClient();
+  const query = useQuery({
+    queryKey: [MEMBERSHIP_KEY],
+    enabled,
+    staleTime: 0,
+    gcTime: 0,
+    retry: 1,
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
+    meta: { persist: false },
+    queryFn: async (): Promise<boolean> => {
+      const { data: session } = await supabase.auth.getSession();
+      const userId = session.session?.user.id;
+      if (!userId) return false;
+      const { data, error } = await supabase.rpc("is_couple_member", { _user_id: userId });
+      if (error) throw error;
+      return data === true;
+    },
+  });
+  const decision = enabled
+    ? accessDecision({ member: query.data, failed: query.isError, paused: query.fetchStatus === "paused" })
+    : "wait";
+  useEffect(() => {
+    if (decision === "revoked") forgetPrivateData(queryClient);
+  }, [decision, queryClient]);
+  return decision;
 }
 
 /** Signs in to the partner's own account; falls back to the legacy shared code during the transition. */

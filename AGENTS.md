@@ -28,3 +28,5 @@
 - Notification destinations pass safeNotificationPath on the server and a same-origin check in push-sw.js; pushes never open outside sites.
 - New date planning calls use the AI Gateway SDK in server-only helpers behind authenticated couple membership checks; stream to completion and validate structured results, because AI must not bypass access or budget/time constraints.
 - Push requests reference stored actions or validated dice choices, never caller-supplied notification text; delivery and reminders require active member-owned subscriptions matching the selected partner, while legacy shared accounts retain phone selection.
+- Gate private screens on a live membership check (wait while online, allow when unreachable, revoke on a confirmed no) and forget persisted queries and photo URLs on revocation or any sign-out; a session alone never proves access.
+- Derive shared goal progress and completion in a database trigger (one step per update, within 0..target); client patches are only requests.

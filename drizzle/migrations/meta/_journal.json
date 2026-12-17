@@ -120,6 +120,13 @@
       "when": 1797479361765,
       "tag": "0016_scope_membership_and_push_subscription_ownership",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797480644027,
+      "tag": "0017_server_derived_goal_progress",
+      "breakpoints": true
     }
   ]
 }

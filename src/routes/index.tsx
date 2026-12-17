@@ -42,6 +42,8 @@ import {
 import { audio } from "@/lib/sound";
 import { Button } from "@/components/ui/button";
 import { useOfflineQueue } from "@/lib/offline-queue";
+import { forgetPrivateData, useMembershipAccess } from "@/lib/couple";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/")({
   validateSearch: (search: Record<string, unknown>): { album?: string } =>
@@ -89,6 +91,28 @@ function ProTebe() {
   }
 
   if (!signedIn) return <Lock />;
+  return <MemberGate />;
+}
+
+function MemberGate() {
+  const access = useMembershipAccess(true);
+  const queryClient = useQueryClient();
+  if (access === "wait") {
+    return (
+      <main className="flex min-h-[100dvh] items-center justify-center" aria-busy="true">
+        <Loader2 className="h-6 w-6 animate-spin text-primary" />
+      </main>
+    );
+  }
+  if (access === "revoked") {
+    return (
+      <main className="flex min-h-[100dvh] flex-col items-center justify-center gap-4 px-6 text-center">
+        <h1 className="text-2xl font-semibold">Přístup byl odebrán</h1>
+        <p role="alert" className="max-w-xs text-sm text-muted-foreground">Tento účet už nepatří k vašemu společnému prostoru. Uložená data byla z tohoto telefonu smazána.</p>
+        <Button type="button" variant="outline" onClick={() => { forgetPrivateData(queryClient); void supabase.auth.signOut(); }}>Odhlásit se</Button>
+      </main>
+    );
+  }
   return <App />;
 }
 

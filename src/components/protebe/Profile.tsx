@@ -1,4 +1,5 @@
 import { Facebook, Instagram, LogOut, Settings, UserCheck } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
   isOnline,
@@ -6,7 +7,7 @@ import {
   type PartnerId,
   type PartnerInfo,
   type Presence,
-  clearPhotoCache,
+  forgetPrivateData,
 } from "@/lib/couple";
 import { Avatar } from "./Avatar";
 import { AvatarPicker } from "./AvatarPicker";
@@ -33,6 +34,7 @@ export function Profile({
   onOpenSettings: () => void;
   onChanged: () => void;
 }) {
+  const queryClient = useQueryClient();
   const ids: PartnerId[] = ["frantisek", "michaela"];
 
   return (
@@ -136,7 +138,7 @@ export function Profile({
 
         <button
           type="button"
-          onClick={() => { clearPhotoCache(); void supabase.auth.signOut(); }}
+          onClick={() => { forgetPrivateData(queryClient); void supabase.auth.signOut(); }}
           className="flex min-h-12 w-full items-center gap-2 rounded-xl border border-destructive/40 px-4 py-3 text-left text-sm text-destructive active:scale-95"
         >
           <LogOut className="h-4 w-4" /> Zamknout aplikaci
