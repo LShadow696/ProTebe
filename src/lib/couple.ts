@@ -190,7 +190,8 @@ export function forgetPrivateData(queryClient: QueryClient) {
 
 /**
  * Re-checks with the backend that this account is still a member, on open, on return to the app
- * and every minute. A confirmed "no" forgets all saved private data on this phone.
+ * and every minute. Until a check succeeds nothing private is shown; a confirmed "no" forgets
+ * all saved private data on this phone.
  */
 export function useMembershipAccess(enabled: boolean) {
   const queryClient = useQueryClient();

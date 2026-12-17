@@ -105,6 +105,25 @@ export function stepGoal(goal: { progress: number; target: number }, delta: numb
   return { progress, done_at: progress >= goal.target ? now : null };
 }
 
+export type GoalAction = "report" | "confirm" | "decline" | "withdraw";
+
+/**
+ * What a partner may do with the next step of a shared goal. A reported step counts only
+ * once the other partner confirms it; nobody can confirm their own.
+ */
+export function goalActions(goal: { progress: number; target: number; pending_by?: Partner | null }, me: Partner): GoalAction[] {
+  if (!goal.pending_by) return goal.progress < goal.target ? ["report"] : [];
+  return goal.pending_by === me ? ["withdraw"] : ["confirm", "decline"];
+}
+
+/** The change requested for an allowed action; the database decides the stored result. */
+export function goalPatch(goal: { progress: number; target: number; pending_by?: Partner | null }, me: Partner, action: GoalAction, now: string = new Date().toISOString()) {
+  if (!goalActions(goal, me).includes(action)) return null;
+  if (action === "report") return { pending_by: me };
+  if (action === "confirm") return { ...stepGoal(goal, 1, now), pending_by: null };
+  return { pending_by: null };
+}
+
 /**
  * A notification may only open a page inside this app. Anything else
  * (another site, a scheme, a protocol-relative address) falls back to Home.

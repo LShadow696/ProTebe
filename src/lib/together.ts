@@ -198,6 +198,8 @@ export interface Goal {
   progress: number;
   due_date: string | null;
   done_at: string | null;
+  /** Who reported the next step; it counts once the other partner confirms it. */
+  pending_by: PartnerId | null;
   created_at: string;
 }
 

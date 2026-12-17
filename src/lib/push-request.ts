@@ -17,13 +17,13 @@ export function subscriptionMatchesMember(subscription: { user_id: string; partn
 export const noticeRowSchema = z.object({
   author: partner.optional(), partner: partner.optional(), visibility: z.string().nullable().optional(), reveal_at: z.string().nullable().optional(),
   body: z.string().nullable().optional(), title: z.string().optional(), starts_at: z.string().optional(),
-  kind: z.string().optional(), status: z.string().optional(), done_at: z.string().nullable().optional(), mood: z.string().optional(),
+  kind: z.string().optional(), status: z.string().optional(), done_at: z.string().nullable().optional(), pending_by: partner.nullable().optional(), mood: z.string().optional(),
 }).passthrough();
 
 export function recordPushContent(table: z.infer<typeof pushTable>, row: z.infer<typeof noticeRowSchema>, actor: Partner, name: string) {
   const recipient: Partner = actor === "frantisek" ? "michaela" : "frantisek";
   const author = row.author ?? row.partner;
-  const sharedChange = (table === "promises" && row.status === "claimed" && author === recipient) || (table === "goals" && !!row.done_at);
+  const sharedChange = (table === "promises" && row.status === "claimed" && author === recipient) || (table === "goals" && (!!row.done_at || row.pending_by === actor));
   if (!author || (author !== actor && !sharedChange) || !isVisibleTo({ author, visibility: row.visibility ?? "shared", reveal_at: row.reveal_at ?? null }, recipient)) {
     throw new Error("Upozornění není dostupné pro příjemce.");
   }
@@ -34,7 +34,7 @@ export function recordPushContent(table: z.infer<typeof pushTable>, row: z.infer
     wishes: { title: `Nové přání od ${name} ✨`, body: row.title ?? "Nové společné přání", tag: "wish" },
     promises: { title: row.status === "done" ? "✅ Slib splněn" : row.status === "claimed" ? `🎁 ${name} uplatňuje slib` : `🎁 ${name} ti něco slíbil/a`, body: row.title ?? "Společný slib", tag: "promise" },
     plans: { title: `📅 Nový plán: ${row.title ?? "Společná chvíle"}`, body: row.starts_at ? new Date(row.starts_at).toLocaleString("cs-CZ", { timeZone: "Europe/Prague" }) : "Otevři naše plány", tag: "plan" },
-    goals: { title: row.done_at ? "🎉 Cíl splněn!" : `🎯 ${name} přidal/a společný cíl`, body: row.title ?? "Společný cíl", tag: "goal" },
+    goals: { title: row.done_at ? "🎉 Cíl splněn!" : row.pending_by === actor ? `🎯 ${name} hlásí krok k cíli – potvrď ho` : `🎯 ${name} přidal/a společný cíl`, body: row.title ?? "Společný cíl", tag: "goal" },
     moods: { title: `${name} aktualizoval/a svou náladu`, body: "Otevři aplikaci a dej vědět, jak se máš ty", tag: "mood" },
     daily_answers: { title: `${name} odpověděl/a na otázku dne 💭`, body: "Otevři otázku dne a přečti si odpověď", tag: "daily-question" },
   }[table];

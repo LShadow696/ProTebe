@@ -3,7 +3,7 @@ import { Loader2, Minus, Plus, Target, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { PartnerId, PartnerInfo } from "@/lib/couple";
 import { useGoals, useTableWrite, type Goal } from "@/lib/together";
-import { canEdit, stepGoal } from "@/lib/together-rules";
+import { canEdit, goalActions, goalPatch, stepGoal, type GoalAction } from "@/lib/together-rules";
 import { audio } from "@/lib/sound";
 
 export function Goals({ me, partners }: { me: PartnerId; partners: Record<PartnerId, PartnerInfo> }) {
@@ -29,14 +29,24 @@ export function Goals({ me, partners }: { me: PartnerId; partners: Record<Partne
     );
   };
 
-  const step = (g: Goal, delta: number) => {
-    const patch = stepGoal(g, delta);
-    if (patch.progress === g.progress) return;
-    audio.haptic(patch.done_at && !g.done_at ? "success" : "selection");
+  const other: PartnerId = me === "frantisek" ? "michaela" : "frantisek";
+  const save = (g: Goal, patch: Record<string, unknown>, notice?: { title: string }) => {
     update.mutate(
-      { id: g.id, patch, ...(patch.done_at && !g.done_at ? { notice: { me, title: "🎉 Cíl splněn!", body: g.title, tag: "goal" } } : {}) },
+      { id: g.id, patch, ...(notice ? { notice: { me, title: notice.title, body: g.title, tag: "goal" } } : {}) },
       { onError: () => setError("Postup se nepodařilo uložit.") },
     );
+  };
+  const act = (g: Goal, action: GoalAction) => {
+    const patch = goalPatch(g, me, action);
+    if (!patch) return;
+    const finished = "done_at" in patch && !!patch.done_at;
+    audio.haptic(finished ? "success" : "selection");
+    save(g, patch, finished ? { title: "🎉 Cíl splněn!" } : action === "report" ? { title: `🎯 ${partners[me].name} hlásí krok k cíli` } : undefined);
+  };
+  const stepBack = (g: Goal) => {
+    if (g.progress === 0) return;
+    audio.haptic("selection");
+    save(g, stepGoal(g, -1));
   };
 
   return (
@@ -68,6 +78,7 @@ export function Goals({ me, partners }: { me: PartnerId; partners: Record<Partne
         <div className="space-y-2">
           {goals.map((g) => {
             const pct = Math.round((g.progress / g.target) * 100);
+            const actions = goalActions(g, me);
             return (
               <article key={g.id} className={`glass rounded-2xl p-3 ${g.done_at ? "opacity-70" : ""}`}>
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
@@ -85,12 +96,27 @@ export function Goals({ me, partners }: { me: PartnerId; partners: Record<Partne
                   )}
                 </div>
                 <div className="mt-2 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
-                  <Button variant="outline" size="icon" aria-label="Ubrat postup" className="h-11 w-11" disabled={g.progress === 0 || g.id.startsWith("temp-")} onClick={() => step(g, -1)}><Minus /></Button>
+                  <Button variant="outline" size="icon" aria-label="Ubrat postup" className="h-11 w-11" disabled={g.progress === 0 || g.id.startsWith("temp-")} onClick={() => stepBack(g)}><Minus /></Button>
                   <div className="h-2.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={0} aria-valuemax={g.target} aria-valuenow={g.progress} aria-label={g.title}>
                     <div className="h-full rounded-full bg-primary transition-[width] duration-500 ease-out" style={{ width: `${pct}%` }} />
                   </div>
-                  <Button variant="outline" size="icon" aria-label="Přidat postup" className="h-11 w-11" disabled={!!g.done_at || g.id.startsWith("temp-")} onClick={() => step(g, 1)}><Plus /></Button>
+                  <Button variant="outline" size="icon" aria-label="Nahlásit další krok" className="h-11 w-11" disabled={!actions.includes("report") || g.id.startsWith("temp-")} onClick={() => act(g, "report")}><Plus /></Button>
                 </div>
+                {actions.includes("withdraw") && (
+                  <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+                    <p role="status" className="min-w-0 text-xs text-muted-foreground">Další krok čeká, až ho potvrdí {partners[other].name}.</p>
+                    <Button variant="ghost" className="h-11 shrink-0" onClick={() => act(g, "withdraw")}>Vzít zpět</Button>
+                  </div>
+                )}
+                {actions.includes("confirm") && (
+                  <div className="mt-2 space-y-2">
+                    <p role="status" className="text-xs text-muted-foreground">{partners[other].name} hlásí další krok. Započítá se, až ho potvrdíš.</p>
+                    <div className="grid grid-cols-2 gap-2">
+                      <Button className="h-11" onClick={() => act(g, "confirm")}>Potvrdit krok</Button>
+                      <Button variant="outline" className="h-11" onClick={() => act(g, "decline")}>Odmítnout</Button>
+                    </div>
+                  </div>
+                )}
               </article>
             );
           })}

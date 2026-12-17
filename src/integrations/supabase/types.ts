@@ -196,6 +196,7 @@ export type Database = {
           done_at: string | null
           due_date: string | null
           id: string
+          pending_by: string | null
           progress: number
           target: number
           title: string
@@ -207,6 +208,7 @@ export type Database = {
           done_at?: string | null
           due_date?: string | null
           id?: string
+          pending_by?: string | null
           progress?: number
           target?: number
           title: string
@@ -217,6 +219,7 @@ export type Database = {
           done_at?: string | null
           due_date?: string | null
           id?: string
+          pending_by?: string | null
           progress?: number
           target?: number
           title?: string
