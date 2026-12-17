@@ -3,6 +3,7 @@ import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { queuedPhotoUrls, saveOrQueue, type OfflineNotice } from "@/lib/offline-queue";
 import { offlineRow } from "@/lib/offline-rules";
+import { partnerProfiles } from "@/lib/partner-profiles";
 
 export const COUPLE_EMAIL = "my@protebe.app";
 export const BUCKET = "moments";
@@ -333,28 +334,7 @@ export function useSettings(enabled: boolean) {
 }
 
 export function usePartners(settings?: CoupleSettings) {
-  return useMemo(() => {
-    const fallbackA: PartnerInfo = {
-      name: "František",
-      fullName: "František Kalášek",
-      nickname: "Fanda",
-      facebookUrl: "https://www.facebook.com/pwnz.qq/",
-      instagramUrl: "https://www.instagram.com/pwnz.qq",
-      avatarUrl: "",
-    };
-    const fallbackB: PartnerInfo = {
-      name: "Michaela",
-      fullName: "Michaela Dřínková",
-      nickname: "Míša",
-      facebookUrl: "https://www.facebook.com/mishel.drink",
-      instagramUrl: "",
-      avatarUrl: "",
-    };
-    return {
-      frantisek: { ...fallbackA, ...(settings?.partner_a ?? {}) },
-      michaela: { ...fallbackB, ...(settings?.partner_b ?? {}) },
-    } as Record<PartnerId, PartnerInfo>;
-  }, [settings]);
+  return useMemo(() => partnerProfiles(settings), [settings]);
 }
 
 export function useMoments(enabled: boolean) {
