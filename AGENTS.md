@@ -30,3 +30,5 @@
 - Push requests reference stored actions or validated dice choices, never caller-supplied notification text; delivery and reminders require active member-owned subscriptions matching the selected partner, while legacy shared accounts retain phone selection.
 - Gate private screens on a live membership check (wait while checking, keep saved data hidden but not deleted while unreachable, revoke on a confirmed no) and forget persisted queries and photo URLs on revocation or any sign-out; a session alone never proves access.
 - Derive shared goal progress and completion in a database trigger: a step counts only when the other signed-in partner confirms a reported one, the target is fixed at creation; client patches are only requests.
+
+- Treat scheme-unlocked partner tasks as voluntary offers: enforce immutable task content and recipient-only state transitions with RLS and a trigger; the phone-local scheme only unlocks the UI, never grants identity or access.
