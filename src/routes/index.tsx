@@ -45,6 +45,7 @@ import { useOfflineQueue } from "@/lib/offline-queue";
 import { forgetPrivateData, useMembershipAccess } from "@/lib/couple";
 import { MEMBERSHIP_KEY } from "@/lib/access-rules";
 import { supabase } from "@/integrations/supabase/client";
+import { useIncomingFeedback } from "@/lib/incoming-feedback-hook";
 
 export const Route = createFileRoute("/")({
   validateSearch: (search: Record<string, unknown>): { album?: string } =>
@@ -149,6 +150,7 @@ function App() {
   const momentsQuery = useMoments(true);
   const messagesQuery = useMessages(true);
   const kissesQuery = useKisses(true);
+  useIncomingFeedback(identity, messagesQuery.data, kissesQuery.data, partners);
   const presenceQuery = usePresence(true, identity);
   const wishesQuery = useWishes(true);
   const moodsQuery = useMoods(true);

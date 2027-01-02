@@ -119,8 +119,6 @@ export function Chat({
     if (newest.id === lastId.current) return;
     lastId.current = newest.id;
     if (newest.author === me) return;
-    audio.playChime();
-    audio.haptic([30, 50]);
     notify(
       `Zpráva od ${partners[newest.author].name} 💬`,
       newest.body || (newest.image_path ? "📷 Fotka" : ""),

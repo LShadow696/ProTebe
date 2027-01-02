@@ -25,6 +25,11 @@ class AudioManager {
   private ctx: AudioContext | null = null;
   private lastHaptic = 0;
 
+  /** Called by a real gesture so incoming sounds can play on mobile browsers. */
+  unlock() {
+    try { this.getContext(); } catch { /* audio unavailable */ }
+  }
+
   private getContext(): AudioContext | null {
     if (typeof window === "undefined" || !getFeedbackPreferences().sounds) return null;
     if (!this.ctx) {

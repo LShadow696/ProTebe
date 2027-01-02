@@ -56,6 +56,7 @@ export async function deliverWebPush(
     method: payload.method,
     headers: payload.headers,
     body: payload.body as unknown as BodyInit,
+    signal: AbortSignal.timeout(10000),
   });
   let response = await send().catch(() => null);
   if (!response || response.status === 429 || response.status >= 500) {

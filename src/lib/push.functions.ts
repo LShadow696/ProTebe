@@ -1,6 +1,26 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { pushRequestSchema } from "@/lib/push-request";
+import { z } from "zod";
+
+/** A member can test only their own saved device, with fixed non-private text. */
+export const testPush = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ endpoint: z.string().min(1).max(4000) }).strict().parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: member, error: memberError } = await context.supabase.from("couple_members").select("partner").eq("user_id", context.userId).maybeSingle();
+    if (memberError || !member) throw new Error("Nemáš oprávnění zkoušet upozornění.");
+    const { data: row, error } = await context.supabase.from("push_subscriptions").select("endpoint, p256dh, auth, discreet, partner").eq("endpoint", data.endpoint).eq("user_id", context.userId).maybeSingle();
+    if (error) throw new Error("Registraci telefonu nelze ověřit.");
+    if (!row || (member.partner !== null && row.partner !== member.partner)) return { status: "not-registered" as const };
+    const { getVapidCredentials } = await import("@/lib/vapid.server");
+    const credentials = getVapidCredentials();
+    if (!credentials) return { status: "not-configured" as const };
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { deliverWebPush } = await import("@/lib/push-delivery.server");
+    const status = await deliverWebPush(supabaseAdmin, row, { title: "Pro Tebe", body: "Zkušební upozornění pro tento telefon", tag: "test", url: "/", notificationId: crypto.randomUUID() }, credentials);
+    return { status };
+  });
 
 export const sendPush = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

@@ -53,8 +53,6 @@ export function KissSync({
     if (latest.author === me) return;
 
     setHearts((h) => [...h, Date.now()]);
-    audio.playChime();
-    audio.haptic([40, 60, 40]);
     notify(
       `Pusinka od ${partners[latest.author].name} 💋`,
       `${labelFor(latest.kind)} — otevři aplikaci a pusinku opiš`,
